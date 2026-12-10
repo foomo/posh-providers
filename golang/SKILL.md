@@ -2,9 +2,8 @@
 
 Most verbs are read-only or write only build artefacts. The exceptions:
 
-`mod upgrade` rewrites `go.mod`/`go.sum`, bumping every direct dependency with an
-available update to `@latest` - no confirmation, no dry run. With `[path]`
-omitted it does this to **every** module in the checkout at once.
+`mod upgrade` rewrites `go.mod`/`go.sum`; `--force` skips the interactive
+prompt. With `[path]` omitted it does this to **every** module at once.
 
 `clean mod` deletes the **shared, machine-wide** module download cache
 (`-modcache`), so every other Go project on the host re-downloads afterwards.

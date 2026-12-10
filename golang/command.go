@@ -3,13 +3,18 @@ package golang
 import (
 	"context"
 	_ "embed"
+	"errors"
+	"fmt"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
 	prompt2 "github.com/c-bata/go-prompt"
 	"github.com/foomo/go/options"
+	"github.com/foomo/posh-providers/pkg/git"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
@@ -18,7 +23,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"golang.org/x/sync/errgroup"
 	"k8s.io/utils/env"
@@ -119,9 +123,13 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 					},
 					{
 						Name:        "outdated",
-						Description: "Show go mod outdated",
+						Description: "List available dependency updates",
 						Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
 							fs.Internal().Int("parallel", 0, "Number of parallel processes")
+							fs.Internal().String("cooldown", "7d", "Only consider versions published at least this long ago")
+							fs.Internal().String("ignore", "", "Ignore modules matching the given regular expression")
+							fs.Internal().Bool("no-major", false, "Disable checking for major version updates")
+							fs.Internal().Bool("verbose", false, "Verbose mode")
 							return nil
 						},
 						Args:    []*tree.Arg{pathModArg},
@@ -129,9 +137,14 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 					},
 					{
 						Name:        "upgrade",
-						Description: "Upgrade all direct dependencies to their latest version",
+						Description: "Upgrade dependencies interactively (or all with --force)",
 						Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
 							fs.Internal().Int("parallel", 0, "Number of parallel processes")
+							fs.Internal().String("cooldown", "7d", "Only consider versions published at least this long ago")
+							fs.Internal().String("ignore", "", "Ignore modules matching the given regular expression")
+							fs.Internal().Bool("no-major", false, "Disable checking for major version updates")
+							fs.Internal().Bool("verbose", false, "Verbose mode")
+							fs.Internal().Bool("force", false, "Upgrade all modules in non-interactive mode")
 							return nil
 						},
 						Args:    []*tree.Arg{pathModArg},
@@ -459,60 +472,92 @@ func (c *Command) build(ctx context.Context, r *readline.Readline) error {
 		envs = append(envs, "CGO_ENABLED=0")
 	}
 
-	c.l.Info("Building executables ...")
+	// build only the selected packages, or every main package of each module
+	type job struct{ dir, pkg string }
+
+	var jobs []job
+
+	if r.Args().HasIndex(2) {
+		for _, pkg := range r.Args().From(2) {
+			jobs = append(jobs, job{dir: r.Args().At(1), pkg: pkg})
+		}
+	} else {
+		for _, dir := range paths {
+			for _, pkg := range c.packages(ctx, dir) {
+				jobs = append(jobs, job{dir: dir, pkg: pkg})
+			}
+		}
+	}
+
+	if len(jobs) == 0 {
+		c.l.Info("No main packages found")
+		return nil
+	}
+
+	c.l.Infof("Building %d executables ...", len(jobs))
 
 	ctx, wg := c.wg(ctx, r)
 
-	// build only the selected packages
-	if r.Args().HasIndex(2) {
-		start := time.Now()
-
-		for _, value := range r.Args().From(2) {
-			c.l.Infof("🔧 | %s", value)
-		}
-
-		if err := shell.New(ctx, c.l, "go", "build", "-buildvcs=false", "-o", "/dev/null").
-			Args(args...).
-			Args(r.Args().From(2)...).
-			Env(envs...).
-			Dir(r.Args().At(1)).
-			Run(); err != nil {
-			c.l.Errorf("🔧 | build failed ⏱︎ %s", time.Since(start).Truncate(time.Second).String())
-			return err
-		}
-
-		c.l.Successf("🔧 | done ⏱︎ %s", time.Since(start).Truncate(time.Second).String())
-
-		return wg.Wait()
-	}
-
-	for i, value := range paths {
-		pkgs := c.packages(ctx, value)
-		if len(pkgs) == 0 {
-			continue
+	for i, j := range jobs {
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return nil
+		} else if ctx.Err() != nil {
+			return ctx.Err()
 		}
 
 		wg.Go(func() error {
-			c.l.Infof("🔧 | [%d|%d] %s", i+1, len(paths), value)
+			prefix := fmt.Sprintf("🔧 | [%d|%d] %s", i+1, len(jobs), j.pkg)
+			c.l.Infof(prefix)
 
+			tmp, err := os.MkdirTemp("", "posh-go-build-*")
+			if err != nil {
+				return err
+			}
+			defer os.RemoveAll(tmp)
+
+			out := filepath.Join(tmp, "bin")
 			start := time.Now()
-			if err := shell.New(ctx, c.l, "go", "build", "-buildvcs=false", "-o", "/dev/null").
+
+			if err := shell.New(ctx, c.l, "go", "build", "-buildvcs=false", "-o", out).
 				Args(args...).
-				Args(pkgs...).
+				Args(j.pkg).
 				Env(envs...).
-				Dir(value).
+				Dir(j.dir).
 				Run(); err != nil {
-				c.l.Errorf("🔧 | [%d|%d] %s ⏱︎ %s", i+1, len(paths), value, time.Since(start).Truncate(time.Second).String())
+				c.l.Errorf("%s ⏱︎ %s", prefix, time.Since(start).Round(time.Millisecond))
 				return err
 			}
 
-			c.l.Successf("🔧 | [%d|%d] %s ⏱︎ %s", i+1, len(paths), value, time.Since(start).Truncate(time.Second).String())
+			duration := time.Since(start).Round(time.Millisecond)
+
+			info, err := os.Stat(out)
+			if err != nil {
+				return err
+			}
+
+			c.l.Successf("%s ◳ %s ⏱︎ %s", prefix, formatSize(info.Size()), duration)
 
 			return nil
 		})
 	}
 
 	return wg.Wait()
+}
+
+// formatSize renders a byte count with a binary unit, e.g. 12.3 MiB.
+func formatSize(v int64) string {
+	const unit = 1024
+	if v < unit {
+		return fmt.Sprintf("%d B", v)
+	}
+
+	div, exp := int64(unit), 0
+	for n := v / unit; n >= unit; n /= unit {
+		div *= unit
+		exp++
+	}
+
+	return fmt.Sprintf("%.1f %ciB", float64(v)/float64(div), "KMGTPE"[exp])
 }
 
 func (c *Command) test(ctx context.Context, r *readline.Readline) error {
@@ -708,17 +753,14 @@ func (c *Command) modOutdated(ctx context.Context, r *readline.Readline) error {
 	slices.Sort(paths)
 
 	ctx, wg := c.wg(ctx, r)
-	c.l.Info("Running go mod outdated...")
+	c.l.Info("Running go-mod-upgrade --list", strings.Join(c.modUpgradeArgs(r), " "))
 
 	for _, value := range paths {
 		wg.Go(func() error {
 			c.l.Info("└ " + value)
 
-			return shell.New(ctx, c.l, "go",
-				"list", "-u", "-m", "-json", "all",
-				"|",
-				"go-mod-outdated", "-update", "-direct",
-			).
+			return shell.New(ctx, c.l, "go-mod-upgrade", "--list").
+				Args(c.modUpgradeArgs(r)...).
 				Dir(value).
 				Run()
 		})
@@ -738,23 +780,42 @@ func (c *Command) modUpgrade(ctx context.Context, r *readline.Readline) error {
 	slices.Sort(paths)
 
 	ctx, wg := c.wg(ctx, r)
-	c.l.Info("Running go mod upgrade...")
+	c.l.Info("Running go-mod-upgrade", strings.Join(c.modUpgradeArgs(r), " "))
 
 	for _, value := range paths {
 		wg.Go(func() error {
 			c.l.Info("└ " + value)
 
-			return shell.New(ctx, c.l, "go",
-				"list", "-u", "-m", "-f", "'{{if and (not .Indirect) .Update}}{{.Path}}{{end}}'", "all",
-				"|",
-				"xargs", "-n1", "-I{}", "go", "get", "{}@latest",
-			).
+			return shell.New(ctx, c.l, "go-mod-upgrade").
+				Args(c.modUpgradeArgs(r)...).
 				Dir(value).
 				Run()
 		})
 	}
 
 	return wg.Wait()
+}
+
+// modUpgradeArgs maps the shared flags to go-mod-upgrade arguments.
+func (c *Command) modUpgradeArgs(r *readline.Readline) []string {
+	fsi := r.FlagSets().Internal()
+	args := []string{}
+
+	if value, _ := fsi.GetString("cooldown"); value != "" {
+		args = append(args, "--cooldown", value)
+	}
+
+	if value, _ := fsi.GetString("ignore"); value != "" {
+		args = append(args, "--ignore", value)
+	}
+
+	for _, name := range []string{"no-major", "verbose", "force"} {
+		if value, _ := fsi.GetBool(name); value {
+			args = append(args, "--"+name)
+		}
+	}
+
+	return args
 }
 
 func (c *Command) workInit(ctx context.Context, r *readline.Readline) error {
@@ -894,9 +955,14 @@ func (c *Command) packages(ctx context.Context, dir string) []string {
 
 	return c.cache.Get("packages-"+strings.ReplaceAll(dir, "/", "-"), func() any {
 		// only buildable targets, i.e. main packages
-		out, err := shell.New(ctx, c.l, "go", "list", "-find", "-f", `'{{if eq .Name "main"}}{{.ImportPath}}{{end}}'`).
+		dirs := c.goDirs(ctx, dir)
+		if len(dirs) == 0 {
+			return []string{}
+		}
+
+		out, err := shell.New(ctx, c.l, "go", "list", "-e", "-find", "-f", `'{{if eq .Name "main"}}{{.ImportPath}}{{end}}'`).
 			Args(c.getBuildTags()...).
-			Args("./...").
+			Args(dirs...).
 			Quiet().
 			Dir(dir).
 			Output()
@@ -919,6 +985,28 @@ func (c *Command) packages(ctx context.Context, dir string) []string {
 	}).([]string)
 }
 
+// goDirs returns the directories below dir that contain Go files, relative to dir and skipping
+// anything git ignores: go list itself has no ignore support.
+func (c *Command) goDirs(ctx context.Context, dir string) []string {
+	values, err := git.Find(ctx, dir, "*.go")
+	if err != nil {
+		c.l.Debug("failed to list go files", err.Error())
+		return nil
+	}
+
+	ret := make([]string, 0, len(values))
+
+	for _, value := range values {
+		if rel, err := filepath.Rel(dir, value); err == nil {
+			ret = append(ret, "./"+path.Dir(filepath.ToSlash(rel)))
+		}
+	}
+
+	slices.Sort(ret)
+
+	return slices.Compact(ret)
+}
+
 func (c *Command) completeTestPackages(ctx context.Context, dir string) []goprompt.Suggest {
 	return suggests.List(c.testPackages(ctx, dir))
 }
@@ -931,9 +1019,14 @@ func (c *Command) testPackages(ctx context.Context, dir string) []string {
 
 	return c.cache.Get("test-packages-"+strings.ReplaceAll(dir, "/", "-"), func() any {
 		// only packages that contain tests, rendered relative to their module
-		out, err := shell.New(ctx, c.l, "go", "list", "-f", `'{{if or .TestGoFiles .XTestGoFiles}}{{.Module.Path}} {{.ImportPath}}{{end}}'`).
+		dirs := c.goDirs(ctx, dir)
+		if len(dirs) == 0 {
+			return []string{}
+		}
+
+		out, err := shell.New(ctx, c.l, "go", "list", "-e", "-f", `'{{if and .Module (or .TestGoFiles .XTestGoFiles)}}{{.Module.Path}} {{.ImportPath}}{{end}}'`).
 			Args(c.getBuildTags()...).
-			Args("./...").
+			Args(dirs...).
 			Quiet().
 			Dir(dir).
 			Output()
@@ -1029,7 +1122,7 @@ func (c *Command) list(ctx context.Context, dir, pkg, prefix string) []string {
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context, filename string, dir bool) []string {
 	return c.cache.Get("paths-"+filename, func() any {
-		if value, err := files.Find(ctx, ".", filename, files.FindWithIgnore(`^(node_modules|\.\w*)$`)); err != nil {
+		if value, err := git.Find(ctx, ".", filename); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}
 		} else if dir {
