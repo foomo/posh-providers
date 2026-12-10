@@ -179,9 +179,12 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 
 		return nil
 	}
-	commonFlags := func(fs *readline.FlagSets) {
+	commonFlags := func(fs *readline.FlagSets) error {
 		fs.Internal().Bool("no-override", false, "ignore override files")
 		fs.Default().Bool("debug", inst.l.IsLevel(log.LevelTrace), "set debug level")
+		fs.Default().String("format", "", "output format: text or json (default: json when run by a coding agent, otherwise text)")
+
+		return fs.Default().SetValues("format", "text", "json")
 	}
 
 	clusterValues := func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
@@ -202,7 +205,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Description: "View generated squadron config",
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Bool("no-render", false, "don't render the config template")
 				fs.Default().Bool("raw", false, "print raw output without highlighting")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
@@ -217,10 +223,14 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Description: "Shows the diff between the installed and local chart",
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
 				fs.Default().Bool("raw", false, "print raw output without highlighting")
+				fs.Default().Bool("full", false, "show the full manifests instead of only the changed lines")
 				fs.Internal().String("tag", "", "image tag")
 
 				if err := profileFlag(ctx, r, fs); err != nil {
@@ -237,7 +247,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
 				slackFlag(fs)
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
 
@@ -253,7 +266,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Name:        "list",
 			Description: "List squadron units",
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Bool("with-tags", false, "include tags")
 				fs.Default().Bool("with-charts", false, "include charts")
 				fs.Default().Bool("with-priority", false, "include priorities")
@@ -270,7 +286,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Description: "Generate json schema",
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Bool("raw", false, "print raw output without highlighting")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
 				fs.Default().String("output", "", "path to write the output to")
@@ -284,7 +303,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Description: "Push squadron units",
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
 				// build args
@@ -303,7 +325,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
 				slackFlag(fs)
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				fs.Default().String("revision", "", "revision number to rollback to")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
@@ -321,7 +346,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Description: "Display the status of the units",
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
 
@@ -338,7 +366,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Description: "Render chart templates locally and display the output",
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Bool("raw", false, "print raw output without highlighting")
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
@@ -355,7 +386,9 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
 				slackFlag(fs)
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
 
 				if err := profileFlag(ctx, r, fs); err != nil {
 					return err
@@ -383,7 +416,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Description: "Bake or rebake squadron units",
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Bool("push", false, "push image")
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
@@ -403,7 +439,10 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Description: "Build or rebuild squadron units",
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-				commonFlags(fs)
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
 				fs.Default().Bool("push", false, "push image")
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				fs.Default().String("tags", "", "list of tags to include or exclude")

@@ -2,13 +2,13 @@ package squadron
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
-	"github.com/acarl005/stripansi"
 	"github.com/foomo/posh-providers/foomo/squadron"
 	"github.com/foomo/posh-providers/kubernetes/kubectl"
 	"github.com/foomo/posh/pkg/log"
@@ -120,24 +120,32 @@ func (s *Squadron) List() ([]string, error) {
 	return results, nil
 }
 
-// ListUnits runs `squadron list` for the given squadron, cluster and fleet
-// and returns the unit names from its output.
+// ListUnits runs `squadron list --format json` for the given squadron, cluster
+// and fleet and returns the unit names from its output.
 func (s *Squadron) ListUnits(ctx context.Context, squadron, cluster, fleet string, override bool) ([]string, error) {
-	var units []string
-
 	files := strings.Join(s.GetFiles(squadron, cluster, fleet, override), ",")
 
-	out, err := shell.New(ctx, s.l, "squadron", "list", squadron, "-f", files).
+	out, err := shell.New(ctx, s.l, "squadron", "list", squadron, "-f", files, "--format", "json").
 		Dir(s.cfg.Path).
 		Output()
 	if err != nil {
 		return nil, errors.WithMessage(err, string(out))
 	}
 
-	for line := range strings.SplitSeq(string(out), "\n") {
-		line = stripansi.Strip(line)
-		if len(line) > 11 && line[8:11] == "─" {
-			units = append(units, line[11:])
+	var result []struct {
+		Units []struct {
+			Name string `json:"name"`
+		} `json:"units"`
+	}
+	if err := json.Unmarshal(out, &result); err != nil {
+		return nil, errors.WithMessage(err, string(out))
+	}
+
+	var units []string
+
+	for _, sq := range result {
+		for _, unit := range sq.Units {
+			units = append(units, unit.Name)
 		}
 	}
 
