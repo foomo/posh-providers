@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/foomo/go/options"
+	"github.com/foomo/posh-providers/pkg/git"
 	"github.com/foomo/posh-providers/pkg/npm"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
@@ -15,7 +16,6 @@ import (
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 )
 
@@ -447,7 +447,7 @@ func (c *Command) paths(ctx context.Context) []string {
 		}
 
 		for _, root := range roots {
-			if value, err := files.Find(ctx, root, "package.json", files.FindWithIgnore(`^(node_modules|\.\w*)$`)); err != nil {
+			if value, err := git.Find(ctx, root, "package.json"); err != nil {
 				c.l.Debug("failed to walk files", err.Error())
 				return []string{}
 			} else {

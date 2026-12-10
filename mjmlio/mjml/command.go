@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/foomo/posh-providers/pkg/git"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
@@ -13,7 +14,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
 	"github.com/samber/lo"
@@ -199,7 +199,7 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context) []string {
 	return c.cache.Get("paths", func() any {
-		if value, err := files.Find(ctx, ".", "*.mjml"); err != nil {
+		if value, err := git.Find(ctx, ".", "*.mjml"); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}
 		} else {
@@ -227,7 +227,7 @@ func (c *Command) files(ctx context.Context, root string) []string {
 	}
 
 	return c.cache.Get(cacheKey, func() any {
-		if value, err := files.Find(ctx, root, "*.mjml"); err != nil {
+		if value, err := git.Find(ctx, root, "*.mjml"); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}
 		} else {

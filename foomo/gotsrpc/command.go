@@ -7,6 +7,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/foomo/posh-providers/pkg/git"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
@@ -14,7 +15,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
 )
@@ -184,7 +184,7 @@ func (c *Command) completePaths(ctx context.Context, t tree.Root, r *readline.Re
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context) []string {
 	return c.cache.Get("paths", func() any {
-		if value, err := files.Find(ctx, ".", "gotsrpc.yml"); err != nil {
+		if value, err := git.Find(ctx, ".", "gotsrpc.yml"); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return nil
 		} else {

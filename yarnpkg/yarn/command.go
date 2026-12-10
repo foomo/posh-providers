@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/cloudrecipes/packagejson"
+	"github.com/foomo/posh-providers/pkg/git"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
@@ -15,7 +16,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"golang.org/x/sync/errgroup"
 )
@@ -249,7 +249,7 @@ func (c *Command) install(ctx context.Context, r *readline.Readline) error {
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context) []string {
 	return c.cache.Get("paths", func() any {
-		if value, err := files.Find(ctx, ".", "package.json", files.FindWithIgnore(`^\.`, "dist", "node_modules")); err != nil {
+		if value, err := git.Find(ctx, ".", "package.json"); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}
 		} else {

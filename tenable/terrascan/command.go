@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/foomo/go/options"
+	"github.com/foomo/posh-providers/pkg/git"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
@@ -14,7 +15,6 @@ import (
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
 )
@@ -236,7 +236,7 @@ func (c *Command) scan(ctx context.Context, mode string, paths []string) error {
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context, filename string) []string {
 	return c.cache.Get("paths-"+filename, func() any {
-		matches, err := files.Find(ctx, ".", filename, files.FindWithIgnore(`^(node_modules|\.\w*)$`))
+		matches, err := git.Find(ctx, ".", filename)
 		if err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/foomo/posh-providers/onepassword"
+	"github.com/foomo/posh-providers/pkg/git"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
@@ -18,7 +19,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -308,7 +308,7 @@ func (c *Command) secrets(ctx context.Context, r *readline.Readline) error {
 	siteName := r.Args().At(1)
 
 	// validate stack & change dir
-	values, err := files.Find(ctx, c.cfg.StacksPath(envName, siteName), "secrets.tpl.yaml", files.FindWithIsFile(true))
+	values, err := git.Find(ctx, c.cfg.StacksPath(envName, siteName), "secrets.tpl.yaml")
 	if err != nil {
 		return err
 	}

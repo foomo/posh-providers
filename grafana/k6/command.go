@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/foomo/posh-providers/onepassword"
+	"github.com/foomo/posh-providers/pkg/git"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/env"
@@ -115,7 +116,7 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, opts ...CommandOption
 				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
 					root := env.Path(inst.cfg.Path)
 
-					ret, err := files.Find(ctx, root, "*.k6.js", files.FindWithIsFile(true))
+					ret, err := git.Find(ctx, root, "*.k6.js")
 					if err != nil {
 						return nil
 					}
