@@ -3,7 +3,6 @@ package golang
 import (
 	"context"
 	_ "embed"
-	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -130,6 +129,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 							fs.Internal().String("ignore", "", "Ignore modules matching the given regular expression")
 							fs.Internal().Bool("no-major", false, "Disable checking for major version updates")
 							fs.Internal().Bool("verbose", false, "Verbose mode")
+
 							return nil
 						},
 						Args:    []*tree.Arg{pathModArg},
@@ -145,6 +145,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 							fs.Internal().Bool("no-major", false, "Disable checking for major version updates")
 							fs.Internal().Bool("verbose", false, "Verbose mode")
 							fs.Internal().Bool("force", false, "Upgrade all modules in non-interactive mode")
+
 							return nil
 						},
 						Args:    []*tree.Arg{pathModArg},
@@ -244,8 +245,17 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 				Name:        "test",
 				Description: "Run go test",
 				Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-					fs.Internal().String("tags", "", "Comma separeted string of tags")
-					return nil
+					if err := goTestFlags(fs); err != nil {
+						return err
+					}
+
+					fs.Default().Bool("short", false, "Tell long-running tests to shorten their run time")
+					fs.Default().Bool("failfast", false, "Do not start new tests after the first test failure")
+					fs.Default().Bool("cover", false, "Enable coverage analysis")
+					fs.Default().String("coverprofile", "", "Write a coverage profile to the file")
+					fs.Default().String("shuffle", "", "Randomize the execution order of tests (off, on or a seed)")
+
+					return fs.Default().SetValues("shuffle", "on", "off")
 				},
 				Args: []*tree.Arg{
 					pathModArg,
@@ -272,8 +282,14 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 				Name:        "fuzz",
 				Description: "Run go test fuzzing",
 				Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-					fs.Internal().String("tags", "", "Comma separeted string of tags")
-					return nil
+					if err := goTestFlags(fs); err != nil {
+						return err
+					}
+
+					fs.Default().String("fuzztime", "", "Time or iterations to fuzz for, e.g. 30s or 1000x")
+					fs.Default().String("fuzzminimizetime", "", "Time or iterations to minimize a failing input for")
+
+					return fs.Default().SetValues("fuzztime", "10s", "30s", "1m", "5m")
 				},
 				Args: []*tree.Arg{
 					pathModArg,
@@ -300,8 +316,15 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 				Name:        "bench",
 				Description: "Run go test benchmarks",
 				Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
-					fs.Internal().String("tags", "", "Comma separeted string of tags")
-					return nil
+					if err := goTestFlags(fs); err != nil {
+						return err
+					}
+
+					fs.Default().String("benchtime", "", "Time or iterations per benchmark, e.g. 1s or 100x")
+					fs.Default().Bool("benchmem", false, "Print memory allocation statistics")
+					fs.Default().String("cpu", "", "Comma separated GOMAXPROCS values to run with")
+
+					return fs.Default().SetValues("benchtime", "1s", "5s", "100x", "1000x")
 				},
 				Args: []*tree.Arg{
 					pathModArg,
@@ -499,15 +522,13 @@ func (c *Command) build(ctx context.Context, r *readline.Readline) error {
 	ctx, wg := c.wg(ctx, r)
 
 	for i, j := range jobs {
-		if errors.Is(ctx.Err(), context.Canceled) {
-			return nil
-		} else if ctx.Err() != nil {
+		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 
 		wg.Go(func() error {
 			prefix := fmt.Sprintf("🔧 | [%d|%d] %s", i+1, len(jobs), j.pkg)
-			c.l.Infof(prefix)
+			c.l.Info(prefix)
 
 			tmp, err := os.MkdirTemp("", "posh-go-build-*")
 			if err != nil {
@@ -561,7 +582,7 @@ func formatSize(v int64) string {
 }
 
 func (c *Command) test(ctx context.Context, r *readline.Readline) error {
-	return c.goTest(ctx, r, "test", func(name string) []string {
+	return c.goTest(ctx, r, "test", testFormat(), func(name string) []string {
 		if name != "" {
 			return []string{"-run", "^" + name + "$"}
 		}
@@ -574,7 +595,7 @@ func (c *Command) fuzz(ctx context.Context, r *readline.Readline) error {
 	// without a target the corpus is run as regular tests; -fuzz can only target one
 	corpus := []string{"-run", "^Fuzz"}
 
-	return c.goTest(ctx, r, "test fuzz", func(name string) []string {
+	return c.goTest(ctx, r, "test fuzz", "standard-verbose", func(name string) []string {
 		if name != "" {
 			return []string{"-fuzz", "^" + name + "$"}
 		}
@@ -584,7 +605,7 @@ func (c *Command) fuzz(ctx context.Context, r *readline.Readline) error {
 }
 
 func (c *Command) bench(ctx context.Context, r *readline.Readline) error {
-	return c.goTest(ctx, r, "test bench", func(name string) []string {
+	return c.goTest(ctx, r, "test bench", "standard-verbose", func(name string) []string {
 		pattern := "."
 		if name != "" {
 			pattern = "^" + name + "$"
@@ -594,11 +615,48 @@ func (c *Command) bench(ctx context.Context, r *readline.Readline) error {
 	}, []string{"-bench", ".", "-run", "^$"})
 }
 
-// goTest runs `go test` for the test/fuzz/bench commands. They share the same MODULE/PACKAGE/TARGET
-// arguments, logging and parallelism; only the extra flags differ: selected(targetName) yields the
-// flags for a chosen package (optionally a single target) and all yields the flags for the
-// per-module `./...` fallback.
-func (c *Command) goTest(ctx context.Context, r *readline.Readline, label string, selected func(name string) []string, all []string) error {
+// goTestFlags registers the flags shared by test, fuzz and bench. Default flags are forwarded to
+// go test; internal flags configure this provider and gotestsum.
+func goTestFlags(fs *readline.FlagSets) error {
+	fs.Internal().String("tags", "", "Comma separeted string of tags")
+	fs.Internal().Int("parallel", 0, "Number of parallel processes")
+	fs.Internal().String("format", "", "gotestsum output format; detected from the environment if empty")
+
+	fs.Default().Int("count", 0, "Run each test and benchmark n times; 1 bypasses the test cache")
+	fs.Default().Bool("race", false, "Enable data race detection")
+	fs.Default().Duration("timeout", 0, "Panic if a test binary runs longer than this")
+
+	if err := fs.Default().SetValues("count", "1"); err != nil {
+		return err
+	}
+
+	return fs.Internal().SetValues("format",
+		"pkgname-and-test-fails", "pkgname", "testname", "testdox", "dots", "dots-v2",
+		"github-actions", "standard-quiet", "standard-verbose",
+	)
+}
+
+// testFormat picks the gotestsum output format: GOTESTSUM_FORMAT wins, then github-actions on
+// GitHub Actions, standard-verbose on any other CI and pkgname-and-test-fails locally.
+func testFormat() string {
+	switch {
+	case os.Getenv("GOTESTSUM_FORMAT") != "":
+		return os.Getenv("GOTESTSUM_FORMAT")
+	case os.Getenv("GITHUB_ACTIONS") == "true":
+		return "github-actions"
+	case os.Getenv("CI") != "":
+		return "standard-verbose"
+	default:
+		return "pkgname-and-test-fails"
+	}
+}
+
+// goTest runs `go test` through gotestsum for the test/fuzz/bench commands. They share the same
+// MODULE/PACKAGE/TARGET arguments, logging and parallelism; only the format and extra flags differ:
+// selected(targetName) yields the flags for a chosen package (optionally a single target) and all
+// yields the flags for the per-module `./...` fallback. fuzz and bench pin standard-verbose because
+// the other formats hide fuzz progress and benchmark results.
+func (c *Command) goTest(ctx context.Context, r *readline.Readline, label, format string, selected func(name string) []string, all []string) error {
 	var (
 		envs  []string
 		paths []string
@@ -617,9 +675,14 @@ func (c *Command) goTest(ctx context.Context, r *readline.Readline, label string
 		envs = append(envs, "GO_TEST_TAGS="+value)
 	}
 
-	args := c.getBuildTags()
+	if value, _ := fsi.GetString("format"); value != "" {
+		format = value
+	}
+
+	// build tags, then the forwarded flags, then anything after `--`
+	args := append(c.getBuildTags(), r.FlagSets().Default().Visited().Args()...)
 	if r.AdditionalArgs().Len() > 1 {
-		args = r.AdditionalArgs().From(1)
+		args = append(args, r.AdditionalArgs().From(1)...)
 	}
 
 	c.l.Infof("Running go %s ...", label)
@@ -631,7 +694,7 @@ func (c *Command) goTest(ctx context.Context, r *readline.Readline, label string
 		c.l.Infof("🧪 | %s", pkg)
 
 		start := time.Now()
-		if err := shell.New(ctx, c.l, "go", "test", "-v").
+		if err := shell.New(ctx, c.l, "gotestsum", "--format-hide-empty-pkg", "--hide-summary", "output", "--format", format, "--").
 			Args(runArgs...).
 			Args(pkg).
 			Env(envs...).
@@ -651,11 +714,15 @@ func (c *Command) goTest(ctx context.Context, r *readline.Readline, label string
 	ctx, wg := c.wg(ctx, r)
 
 	for i, value := range paths {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+
 		wg.Go(func() error {
 			c.l.Infof("🧪 | [%d|%d] %s", i+1, len(paths), value)
 
 			start := time.Now()
-			if err := shell.New(ctx, c.l, "go", "test", "-v").
+			if err := shell.New(ctx, c.l, "gotestsum", "--format-hide-empty-pkg", "--hide-summary", "output", "--format", format, "--").
 				Args(runArgs...).
 				Args("./...").
 				Env(envs...).

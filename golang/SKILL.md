@@ -37,9 +37,9 @@ on `test`/`fuzz`/`bench`, passing only `./pkg/x` is read as the *module* path.
 which only sets a `GO_TEST_TAGS` variable that nothing here reads, so it is
 inert.
 
-**Anything after `--` replaces the build tags rather than adding to them**, so
-`-- -count=1` compiles without `-tags safe` and silently builds a different set
-of files. Pass `-tags safe` explicitly alongside anything else after `--`.
+**On `build`, anything after `--` replaces the build tags rather than adding to
+them**, silently building a different set of files; `test`/`fuzz`/`bench` append
+it instead.
 
 **`--parallel N` shares one errgroup context**, so the first failure cancels the
 rest mid-run; the default is serial. Completion shells out, so completing an
@@ -50,9 +50,11 @@ argument compiles code.
 
 #### Configuration
 
-No config key, no schema; the only external input is `GO_BUILD_TAGS`.
+No config key, no schema; inputs are `GO_BUILD_TAGS` and `GOTESTSUM_FORMAT`
+(`test` defaults it per CI).
 
 #### References
 
 - [Upstream toolchain reference](https://pkg.go.dev/cmd/go)
 - [golangci-lint](https://golangci-lint.run/) - used by `lint` and `clean lint`
+- [gotestsum](https://github.com/gotestyourself/gotestsum) - used by `test`, `fuzz` and `bench`

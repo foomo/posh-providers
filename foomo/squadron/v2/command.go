@@ -247,6 +247,7 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
 				slackFlag(fs)
+
 				if err := commonFlags(fs); err != nil {
 					return err
 				}
@@ -325,6 +326,7 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
 				slackFlag(fs)
+
 				if err := commonFlags(fs); err != nil {
 					return err
 				}
@@ -386,6 +388,7 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Args:        tree.Args{unitsArg},
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
 				slackFlag(fs)
+
 				if err := commonFlags(fs); err != nil {
 					return err
 				}
