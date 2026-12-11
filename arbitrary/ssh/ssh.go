@@ -13,7 +13,6 @@ import (
 	"github.com/foomo/gokazi/pkg/gokazi"
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/pterm/pterm"
 	"github.com/spf13/viper"
 )
 
@@ -132,8 +131,6 @@ func (s *SSH) StartPortForward(ctx context.Context, name string) error {
 		// "-v", // Verbose mode
 	)
 	cmd.Env = os.Environ()
-	// cmd.Stdout = pterm.Debug.Writer
-	// cmd.Stderr = pterm.Error.Writer
 	// cmd.WaitDelay = 3 * time.Second
 
 	if c.IdentityFile != "" {
@@ -165,7 +162,7 @@ func (s *SSH) StartPortForward(ctx context.Context, name string) error {
 	pid := cmd.Process.Pid
 	addr := fmt.Sprintf("localhost:%d", port)
 
-	pterm.Info.Println("SSH Port Forward ready at", addr, "pid", pid)
+	s.l.Info("SSH Port Forward ready at", addr, "pid", pid)
 
 	return nil
 }
@@ -246,7 +243,7 @@ func (s *SSH) StartSocks5Tunnel(ctx context.Context, name string) error {
 	pid := cmd.Process.Pid
 	addr := fmt.Sprintf("localhost:%d", port)
 
-	pterm.Success.Println("SSH socks5 tunnel ready at", addr, "pid", pid)
+	s.l.Success("SSH socks5 tunnel ready at", addr, "pid", pid)
 
 	return nil
 }

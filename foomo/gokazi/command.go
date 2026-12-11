@@ -12,6 +12,7 @@ import (
 
 	gokaziconfig "github.com/foomo/gokazi/pkg/config"
 	"github.com/foomo/gokazi/pkg/gokazi"
+	"github.com/foomo/posh/pkg/agent"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/env"
@@ -19,7 +20,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
-	"github.com/pterm/pterm"
 	"github.com/spf13/viper"
 	"golang.org/x/sync/errgroup"
 )
@@ -249,16 +249,15 @@ func (c *Command) list(ctx context.Context, r *readline.Readline) error {
 		return err
 	}
 
-	t := pterm.DefaultTable.WithWriter(os.Stdout).WithHasHeader(true)
-	t.Data = append(t.Data, []string{"PID", "NAME", "RUNNING"})
+	data := [][]string{{"PID", "NAME", "RUNNING"}}
 
 	names := slices.Sorted(maps.Keys(tasks))
 	for _, name := range names {
 		task := tasks[name]
-		t.Data = append(t.Data, []string{fmt.Sprint(task.Pid), name, fmt.Sprint(task.Running)})
+		data = append(data, []string{fmt.Sprint(task.Pid), name, fmt.Sprint(task.Running)})
 	}
 
-	return t.Render()
+	return agent.Table(data, agent.WithHeader())
 }
 
 func (c *Command) stop(ctx context.Context, r *readline.Readline) error {

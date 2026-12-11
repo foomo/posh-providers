@@ -17,11 +17,9 @@ import (
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
-	ptermx "github.com/foomo/posh/pkg/pterm"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 	"github.com/spf13/viper"
 )
 
@@ -283,9 +281,9 @@ func (c *Command) connect(ctx context.Context, r *readline.Readline) error {
 		cmd.Env = append(os.Environ(), c.kubectl.Cluster(pf.Cluster).Env(profile))
 
 		if debug {
-			cmd.Stderr = ptermx.NewWriter(pterm.Error)
+			cmd.Stderr = os.Stderr
 
-			cmd.Stdout = ptermx.NewWriter(pterm.Info)
+			cmd.Stdout = os.Stdout
 			if err := cmd.Run(); err != nil {
 				return err
 			}

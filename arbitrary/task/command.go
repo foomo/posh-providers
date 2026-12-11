@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/huh/v2"
+
 	"github.com/c-bata/go-prompt"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
@@ -16,7 +18,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 	"github.com/spf13/viper"
 )
 
@@ -239,9 +240,11 @@ func (c *Command) executeTask(ctx context.Context, taskID string) error {
 	}
 
 	if task.Prompt != "" {
-		if result, err := pterm.DefaultInteractiveConfirm.WithOnInterruptFunc(func() {
+		var result bool
+		if err := huh.NewForm(huh.NewGroup(huh.NewConfirm().Title(task.Prompt).Value(&result))).RunWithContext(ctx); errors.Is(err, huh.ErrUserAborted) {
 			cancel()
-		}).Show(task.Prompt); err != nil {
+			return ctx.Err()
+		} else if err != nil {
 			return err
 		} else if ctx.Err() != nil {
 			return ctx.Err()

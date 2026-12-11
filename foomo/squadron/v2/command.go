@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/huh/v2"
+
 	"github.com/foomo/posh-providers/kubernetes/kubectl"
 	"github.com/foomo/posh-providers/slack-go/slack"
 	"github.com/foomo/posh/pkg/agent"
@@ -22,7 +24,6 @@ import (
 	"github.com/foomo/posh/pkg/util/git"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 	slackgo "github.com/slack-go/slack"
 )
 
@@ -626,8 +627,14 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 			return errors.Errorf("%q requires interactive confirmation against '%s:%s'; run it in an interactive shell", cmd, cluster, fleet)
 		}
 
-		result, err := pterm.DefaultInteractiveConfirm.Show(fmt.Sprintf("Are you sure you want to run the command against: '%s:%s'?", cluster, fleet))
-		if err != nil {
+		var result bool
+
+		confirm := huh.NewConfirm().
+			Title(fmt.Sprintf("Are you sure you want to run the command against: '%s:%s'?", cluster, fleet)).
+			Value(&result)
+		if err := huh.NewForm(huh.NewGroup(confirm)).RunWithContext(ctx); errors.Is(err, huh.ErrUserAborted) {
+			return nil
+		} else if err != nil {
 			return err
 		} else if !result {
 			return nil

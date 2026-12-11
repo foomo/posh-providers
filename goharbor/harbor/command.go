@@ -15,7 +15,6 @@ import (
 	"github.com/foomo/posh/pkg/util"
 	"github.com/foomo/posh/pkg/util/browser"
 	"github.com/google/go-github/v93/github"
-	"github.com/pterm/pterm"
 )
 
 //go:embed SKILL.md
@@ -181,9 +180,9 @@ func (c *Command) docker(ctx context.Context, r *readline.Readline) error {
 		username = strings.TrimSpace(username)
 	}
 
-	pterm.Info.Println("registry: " + c.harbor.Config().DockerRegistry())
-	pterm.Info.Println("username: " + username)
-	pterm.Info.Println("please enter your CLI secret as password provided on your profile settings...")
+	c.l.Info("registry: " + c.harbor.Config().DockerRegistry())
+	c.l.Info("username: " + username)
+	c.l.Info("please enter your CLI secret as password provided on your profile settings...")
 
 	_ = browser.OpenRawURL(ctx, c.harbor.Config().AuthURL)
 

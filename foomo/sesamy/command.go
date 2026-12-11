@@ -19,7 +19,6 @@ import (
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/v2"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 	"github.com/samber/lo"
 	"github.com/spf13/viper"
 )
@@ -391,7 +390,7 @@ func (c *Command) conf(ctx context.Context, r *readline.Readline) error {
 
 		out, err := c.op.Render(ctx, string(b))
 		if err != nil {
-			pterm.Error.Println(string(b))
+			c.l.Error(string(b))
 			return errors.Wrap(err, "failed to render secrets")
 		}
 
@@ -428,7 +427,7 @@ func (c *Command) tags(ctx context.Context, r *readline.Readline) error {
 
 		out, err := c.op.Render(ctx, string(b))
 		if err != nil {
-			pterm.Error.Println(string(b))
+			c.l.Error(string(b))
 			return errors.Wrap(err, "failed to render secrets")
 		}
 
@@ -465,7 +464,7 @@ func (c *Command) open(ctx context.Context, r *readline.Readline) error {
 
 		out, err := c.op.Render(ctx, string(b))
 		if err != nil {
-			pterm.Error.Println(string(b))
+			c.l.Error(string(b))
 			return errors.Wrap(err, "failed to render secrets")
 		}
 
@@ -502,7 +501,7 @@ func (c *Command) typescript(ctx context.Context, r *readline.Readline) error {
 
 		out, err := c.op.Render(ctx, string(b))
 		if err != nil {
-			pterm.Error.Println(string(b))
+			c.l.Error(string(b))
 			return errors.Wrap(err, "failed to render secrets")
 		}
 
@@ -539,7 +538,7 @@ func (c *Command) provision(ctx context.Context, r *readline.Readline, cmd strin
 
 		out, err := c.op.Render(ctx, string(b))
 		if err != nil {
-			pterm.Error.Println(string(b))
+			c.l.Error(string(b))
 			return errors.Wrap(err, "failed to render secrets")
 		}
 
@@ -607,7 +606,7 @@ func (c *Command) list(ctx context.Context, r *readline.Readline, cmd string) er
 
 		out, err := c.op.Render(ctx, string(b))
 		if err != nil {
-			pterm.Error.Println(string(b))
+			c.l.Error(string(b))
 			return errors.Wrap(err, "failed to render secrets")
 		}
 
@@ -654,7 +653,7 @@ func (c *Command) diff(ctx context.Context, r *readline.Readline, cmd string) er
 
 		out, err := c.op.Render(ctx, string(b))
 		if err != nil {
-			pterm.Error.Println(string(b))
+			c.l.Error(string(b))
 			return errors.Wrap(err, "failed to render secrets")
 		}
 
