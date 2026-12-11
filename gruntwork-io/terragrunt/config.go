@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/foomo/posh-providers/pkg/git"
+	"github.com/foomo/posh/pkg/git"
 )
 
 // Config holds the terragrunt provider's configuration.

@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -13,7 +14,8 @@ import (
 
 	prompt2 "github.com/c-bata/go-prompt"
 	"github.com/foomo/go/options"
-	"github.com/foomo/posh-providers/pkg/git"
+	"github.com/foomo/posh/pkg/git"
+	"github.com/foomo/posh-providers/pkg/ui"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
@@ -519,17 +521,16 @@ func (c *Command) build(ctx context.Context, r *readline.Readline) error {
 
 	c.l.Infof("Building %d executables ...", len(jobs))
 
-	ctx, wg := c.wg(ctx, r)
-
+	pkgs := make([]string, len(jobs))
 	for i, j := range jobs {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
+		pkgs[i] = j.pkg
+	}
 
-		wg.Go(func() error {
-			prefix := fmt.Sprintf("🔧 | [%d|%d] %s", i+1, len(jobs), j.pkg)
-			c.l.Info(prefix)
+	prefix := commonPathPrefix(pkgs)
 
+	uiJobs := make([]ui.Job, 0, len(jobs))
+	for _, j := range jobs {
+		uiJobs = append(uiJobs, ui.Job{Name: strings.TrimPrefix(j.pkg, prefix), Run: func(ctx context.Context, t *ui.Task, w io.Writer) error {
 			tmp, err := os.MkdirTemp("", "posh-go-build-*")
 			if err != nil {
 				return err
@@ -537,32 +538,48 @@ func (c *Command) build(ctx context.Context, r *readline.Readline) error {
 			defer os.RemoveAll(tmp)
 
 			out := filepath.Join(tmp, "bin")
-			start := time.Now()
 
 			if err := shell.New(ctx, c.l, "go", "build", "-buildvcs=false", "-o", out).
 				Args(args...).
 				Args(j.pkg).
 				Env(envs...).
 				Dir(j.dir).
+				Stdin(nil).
+				Stdout(w).
+				Stderr(w).
 				Run(); err != nil {
-				c.l.Errorf("%s ⏱︎ %s", prefix, time.Since(start).Round(time.Millisecond))
 				return err
 			}
-
-			duration := time.Since(start).Round(time.Millisecond)
 
 			info, err := os.Stat(out)
 			if err != nil {
 				return err
 			}
 
-			c.l.Successf("%s ◳ %s ⏱︎ %s", prefix, formatSize(info.Size()), duration)
+			t.Size(formatSize(info.Size()))
 
 			return nil
-		})
+		}})
 	}
 
-	return wg.Wait()
+	return ui.Run(ctx, c.l, c.parallel(r), uiJobs...)
+}
+
+// commonPathPrefix returns the longest prefix ending in "/" shared by all
+// values, or "" for fewer than two values.
+func commonPathPrefix(values []string) string {
+	if len(values) < 2 {
+		return ""
+	}
+
+	prefix := values[0]
+	for _, v := range values[1:] {
+		for !strings.HasPrefix(v, prefix) {
+			prefix = prefix[:len(prefix)-1]
+		}
+	}
+
+	return prefix[:strings.LastIndex(prefix, "/")+1]
 }
 
 // formatSize renders a byte count with a binary unit, e.g. 12.3 MiB.
@@ -711,7 +728,9 @@ func (c *Command) goTest(ctx context.Context, r *readline.Readline, label, forma
 
 	runArgs := append(slices.Clone(args), all...)
 
-	ctx, wg := c.wg(ctx, r)
+	// not a ui job: the test output streams live
+	wg, ctx := errgroup.WithContext(ctx)
+	wg.SetLimit(max(c.parallel(r), 1))
 
 	for i, value := range paths {
 		if ctx.Err() != nil {
@@ -756,23 +775,13 @@ func (c *Command) modTidy(ctx context.Context, r *readline.Readline) error {
 		args = r.AdditionalArgs().From(1)
 	}
 
-	ctx, wg := c.wg(ctx, r)
 	c.l.Info("Running go mod tidy...")
 
-	for _, value := range paths {
-		wg.Go(func() error {
-			c.l.Info("└ " + value)
-
-			return shell.New(ctx, c.l,
-				"go", "mod", "tidy",
-			).
-				Args(args...).
-				Dir(value).
-				Run()
-		})
-	}
-
-	return wg.Wait()
+	return c.runPaths(ctx, r, paths, func(ctx context.Context, dir string) *shell.Shell {
+		return shell.New(ctx, c.l, "go", "mod", "tidy").
+			Args(args...).
+			Dir(dir)
+	})
 }
 
 func (c *Command) modDownload(ctx context.Context, r *readline.Readline) error {
@@ -790,23 +799,13 @@ func (c *Command) modDownload(ctx context.Context, r *readline.Readline) error {
 		args = r.AdditionalArgs().From(1)
 	}
 
-	ctx, wg := c.wg(ctx, r)
 	c.l.Info("Running go mod download...")
 
-	for _, value := range paths {
-		wg.Go(func() error {
-			c.l.Info("└ " + value)
-
-			return shell.New(ctx, c.l,
-				"go", "mod", "download",
-			).
-				Args(args...).
-				Dir(value).
-				Run()
-		})
-	}
-
-	return wg.Wait()
+	return c.runPaths(ctx, r, paths, func(ctx context.Context, dir string) *shell.Shell {
+		return shell.New(ctx, c.l, "go", "mod", "download").
+			Args(args...).
+			Dir(dir)
+	})
 }
 
 func (c *Command) modOutdated(ctx context.Context, r *readline.Readline) error {
@@ -819,8 +818,11 @@ func (c *Command) modOutdated(ctx context.Context, r *readline.Readline) error {
 
 	slices.Sort(paths)
 
-	ctx, wg := c.wg(ctx, r)
 	c.l.Info("Running go-mod-upgrade --list", strings.Join(c.modUpgradeArgs(r), " "))
+
+	// not a ui job: go-mod-upgrade prompts even with --list
+	wg, ctx := errgroup.WithContext(ctx)
+	wg.SetLimit(max(c.parallel(r), 1))
 
 	for _, value := range paths {
 		wg.Go(func() error {
@@ -846,7 +848,9 @@ func (c *Command) modUpgrade(ctx context.Context, r *readline.Readline) error {
 
 	slices.Sort(paths)
 
-	ctx, wg := c.wg(ctx, r)
+	// not a ui job: go-mod-upgrade is interactive and needs the terminal
+	wg, ctx := errgroup.WithContext(ctx)
+	wg.SetLimit(max(c.parallel(r), 1))
 	c.l.Info("Running go-mod-upgrade", strings.Join(c.modUpgradeArgs(r), " "))
 
 	for _, value := range paths {
@@ -935,27 +939,28 @@ func (c *Command) lint(ctx context.Context, r *readline.Readline) error {
 
 	var args []string
 
-	ctx, wg := c.wg(ctx, r)
 	c.l.Info("Running golangci-lint run...")
 
 	if value, _ := fsi.GetInt("parallel"); value != 0 {
 		args = append(args, "--allow-parallel-runners")
 	}
 
-	for _, value := range paths {
-		wg.Go(func() error {
-			c.l.Info("└ " + value)
-
+	jobs := make([]ui.Job, 0, len(paths))
+	for _, dir := range paths {
+		jobs = append(jobs, ui.Job{Name: dir, Run: func(ctx context.Context, t *ui.Task, w io.Writer) error {
 			return c.execGolangciLint(ctx, "run").
 				Args(args...).
 				Args(fs.Visited().Args()...).
 				Args(r.AdditionalArgs()...).
-				Dir(value).
+				Dir(dir).
+				Stdin(nil).
+				Stdout(w).
+				Stderr(w).
 				Run()
-		})
+		}})
 	}
 
-	return wg.Wait()
+	return ui.Run(ctx, c.l, c.parallel(r), jobs...)
 }
 
 func (c *Command) cleanBuildCache(ctx context.Context, r *readline.Readline) error {
@@ -988,7 +993,9 @@ func (c *Command) generate(ctx context.Context, r *readline.Readline) error {
 
 	slices.Sort(paths)
 
-	ctx, wg := c.wg(ctx, r)
+	// not a ui job: generators may print or prompt
+	wg, ctx := errgroup.WithContext(ctx)
+	wg.SetLimit(max(c.parallel(r), 1))
 	c.l.Info("Running go generate...")
 
 	for _, value := range paths {
@@ -1204,15 +1211,23 @@ func (c *Command) paths(ctx context.Context, filename string, dir bool) []string
 	}).([]string)
 }
 
-func (c *Command) wg(ctx context.Context, r *readline.Readline) (context.Context, *errgroup.Group) {
-	wg, ctx := errgroup.WithContext(ctx)
-	if value, _ := r.FlagSets().Internal().GetInt("parallel"); value != 0 {
-		wg.SetLimit(value)
-	} else {
-		wg.SetLimit(1)
+// parallel returns the --parallel flag value, the number of parallel jobs.
+func (c *Command) parallel(r *readline.Readline) int {
+	value, _ := r.FlagSets().Internal().GetInt("parallel")
+
+	return value
+}
+
+// runPaths runs the shell returned by cmd for every path as a ui job.
+func (c *Command) runPaths(ctx context.Context, r *readline.Readline, paths []string, cmd func(ctx context.Context, path string) *shell.Shell) error {
+	jobs := make([]ui.Job, 0, len(paths))
+	for _, path := range paths {
+		jobs = append(jobs, ui.Job{Name: path, Run: func(ctx context.Context, t *ui.Task, w io.Writer) error {
+			return cmd(ctx, path).Stdin(nil).Stdout(w).Stderr(w).Run()
+		}})
 	}
 
-	return ctx, wg
+	return ui.Run(ctx, c.l, c.parallel(r), jobs...)
 }
 
 func (c *Command) getBuildTags() []string {

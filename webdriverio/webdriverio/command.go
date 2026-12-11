@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/foomo/posh-providers/onepassword"
-	"github.com/foomo/posh-providers/pkg/git"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"

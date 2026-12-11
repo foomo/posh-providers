@@ -10,7 +10,7 @@ replace (
 
 require (
 	github.com/foomo/go v0.17.1
-	github.com/foomo/posh v0.22.1-0.20261210221640-a76edfd2b944
+	github.com/foomo/posh v0.22.1-0.20261211060225-0d1bc7cb945b
 	github.com/foomo/posh-providers v0.0.0-00010101000000-000000000000
 	github.com/pkg/errors v0.9.1
 )

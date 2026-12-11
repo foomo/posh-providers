@@ -42,8 +42,8 @@ github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc h1:U9qPSI2PIWSS1
 github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/foomo/go v0.17.1 h1:tDrovWbh1dOzsBX19pII6nAPIECswhBmNSPEGBYNawY=
 github.com/foomo/go v0.17.1/go.mod h1:Zz5aBFte6ayLEJ17n4L1bqYmEEja9xTeLKC0Z1wAy+0=
-github.com/foomo/posh v0.22.1-0.20261210221640-a76edfd2b944 h1:SvwSDWHkFNyCqq/oTNU5p2UtH9/gsdi1uOAe7gwnsn4=
-github.com/foomo/posh v0.22.1-0.20261210221640-a76edfd2b944/go.mod h1:hsT63+ez3F8/gJLipfRfw9B0bhuogY9PyG1RA/sUzhk=
+github.com/foomo/posh v0.22.1-0.20261211060225-0d1bc7cb945b h1:KMxFoB0DX58B/+RRUySJrMGsF5VXC+uyfaFhjhvjEfU=
+github.com/foomo/posh v0.22.1-0.20261211060225-0d1bc7cb945b/go.mod h1:hsT63+ez3F8/gJLipfRfw9B0bhuogY9PyG1RA/sUzhk=
 github.com/foomo/posh-providers/kubernetes v0.61.0 h1:1Qy6cTGDj2oGk1NVsksVYMX4ZQK0UYmPsG7+zDUtMgM=
 github.com/foomo/posh-providers/kubernetes v0.61.0/go.mod h1:ad9SC1gJ99pXDRr5pFL5LSiGmmlEUwt3eCyAtAkbWd8=
 github.com/frankban/quicktest v1.14.6 h1:7Xjx+VpznH+oBnejlPUj8oUpdxnVs4f8XU8WnHkI4W8=
