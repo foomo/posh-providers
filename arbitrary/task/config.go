@@ -1,7 +1,6 @@
 package task
 
 import (
-	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -25,7 +24,12 @@ type Config struct {
 func (c Config) Names() []string {
 	var ret []string
 
+	tasks := map[string]Task{}
 	for k, v := range c.Tasks {
+		v.flatten(k, tasks)
+	}
+
+	for k, v := range tasks {
 		if !v.Hidden {
 			ret = append(ret, k)
 		}
@@ -53,7 +57,8 @@ func (c Config) Names() []string {
 }
 
 // AllTasks returns every task from Tasks merged with those loaded from
-// .yaml files under Path, keyed by name; a file task overrides a configured
+// .yaml files under Path, keyed by name, with nested tasks keyed
+// "<parent> <child>"; a file task overrides a configured
 // task of the same name. It returns an error if a task file cannot be read
 // or parsed.
 func (c Config) AllTasks() (map[string]Task, error) {
@@ -62,7 +67,9 @@ func (c Config) AllTasks() (map[string]Task, error) {
 	// configured task with a same-named file task - and panic outright when
 	// Tasks is nil but Path is set.
 	ret := make(map[string]Task, len(c.Tasks))
-	maps.Copy(ret, c.Tasks)
+	for k, v := range c.Tasks {
+		v.flatten(k, ret)
+	}
 
 	if c.Path != "" {
 		if entries, err := os.ReadDir(c.Path); err == nil {
@@ -80,7 +87,7 @@ func (c Config) AllTasks() (map[string]Task, error) {
 							return nil, errors.Wrap(err, "failed to unmarshal task file "+name)
 						}
 
-						ret[strings.TrimSuffix(name, ".yaml")] = task
+						task.flatten(strings.TrimSuffix(name, ".yaml"), ret)
 					}
 				}
 			}

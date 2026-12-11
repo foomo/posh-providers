@@ -76,4 +76,28 @@ func TestAllTasks(t *testing.T) {
 		assert.Contains(t, all, "fromfile")
 		assert.Contains(t, all, "fromconfig")
 	})
+
+	t.Run("nested tasks are flattened", func(t *testing.T) {
+		t.Parallel()
+
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(path.Join(dir, "db.yaml"),
+			[]byte("tasks:\n  seed:\n    cmds:\n      - echo seed\n"), 0o600))
+
+		cfg := task.Config{
+			Path: dir,
+			Tasks: map[string]task.Task{
+				"k3d": {Tasks: map[string]task.Task{
+					"up": {Tasks: map[string]task.Task{"local": {Description: "l"}}},
+				}},
+			},
+		}
+
+		all, err := cfg.AllTasks()
+		require.NoError(t, err)
+		assert.Contains(t, all, "k3d")
+		assert.Contains(t, all, "k3d up")
+		assert.Equal(t, "l", all["k3d up local"].Description)
+		assert.Equal(t, []string{"echo seed"}, all["db seed"].Cmds)
+	})
 }

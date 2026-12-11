@@ -53,5 +53,13 @@ task:
         - posh execute mkcert generate
         - posh execute k3d up local
         - posh execute cache clear
+    db:
+      description: Database tasks, `task db seed` runs `task db` first
+      tasks:
+        seed:
+          cmds: ['posh execute db seed']
+        setup:
+          prompt: Seed and migrate the database?
+          deps: ['db seed']
+          cmds: ['posh execute db migrate']
 ```
-

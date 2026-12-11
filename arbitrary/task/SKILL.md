@@ -27,13 +27,13 @@ rollback, leaving earlier commands applied.
 
 **`precondition` is a skip test, not a guard, and the sense inverts easily.**
 Each runs in order and the *first one that succeeds* aborts everything as a
-no-op - prompt, deps and cmds skipped, reported as success. One that fails merely
-moves on to the next.
+no-op - prompt, deps and cmds skipped, reported as success.
 
 The runnable set merges the `tasks` map with one `*.yaml` file per entry in the
 configured `path`, named for the file's basename. **A file silently overrides a
 configured entry of the same name**; only `.yaml` is loaded, not `.yml`. The
-merged set is cached for the session, so later edits are not picked up.
+merged set is cached per session; later edits are not picked up. An entry's
+`tasks` nest sub commands: `{{cmd}} parent child` runs `parent` first.
 
 `hidden: true` only removes an entry from completion - it stays runnable by name
 and as a dependency. Tidiness, not access control.
