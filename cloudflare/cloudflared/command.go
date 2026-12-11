@@ -17,7 +17,6 @@ import (
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 )
 
 //go:embed SKILL.md
@@ -298,7 +297,7 @@ func (c *Command) accessList(ctx context.Context, r *readline.Readline) error {
 		return err
 	}
 
-	data := pterm.TableData{
+	data := [][]string{
 		{"pid", "cmdline"},
 	}
 

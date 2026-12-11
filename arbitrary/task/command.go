@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/huh/v2"
+
 	"github.com/c-bata/go-prompt"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
@@ -16,7 +18,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 	"github.com/spf13/viper"
 )
 
@@ -93,13 +94,33 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...CommandOption) (*Comman
 		Args: tree.Args{
 			{
 				Name:        "task",
-				Description: "Task name from the tasks config or the task directory",
+				Description: "Task name from the tasks config or the task directory, followed by nested task names",
+				Repeat:      true,
 				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+					// The last arg is the word being completed; the ones before it name the parent.
+					var parent string
+					if args := r.Args(); args.LenGt(1) {
+						parent = strings.Join(args.To(args.Len()-1), " ")
+					}
+
 					var ret []prompt.Suggest
 
 					for name, task := range inst.tasks() {
-						if !task.Hidden {
-							ret = append(ret, goprompt.Suggest{Text: name, Description: task.Description})
+						if task.Hidden {
+							continue
+						}
+
+						child, ok := strings.CutPrefix(name, parent+" ")
+						if parent == "" {
+							child, ok = name, true
+						}
+
+						if !ok {
+							continue
+						}
+
+						if !strings.Contains(child, " ") {
+							ret = append(ret, goprompt.Suggest{Text: child, Description: task.Description})
 						}
 					}
 
@@ -189,7 +210,7 @@ func (c *Command) tasks() map[string]Task {
 func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	start := time.Now()
 
-	if err := c.executeTask(ctx, r.Args().At(0)); err != nil {
+	if err := c.executeTask(ctx, strings.Join(r.Args(), " ")); err != nil {
 		return err
 	}
 
@@ -205,6 +226,13 @@ func (c *Command) executeTask(ctx context.Context, taskID string) error {
 	task, ok := c.tasks()[taskID]
 	if !ok {
 		return errors.Errorf("task not found: %s", taskID)
+	}
+
+	// A nested task runs its parent first, which recursively runs its own parent.
+	if i := strings.LastIndex(taskID, " "); i > 0 {
+		if err := c.executeTask(ctx, taskID[:i]); err != nil {
+			return err
+		}
 	}
 
 	for i, cmd := range task.Precondition {
@@ -239,9 +267,11 @@ func (c *Command) executeTask(ctx context.Context, taskID string) error {
 	}
 
 	if task.Prompt != "" {
-		if result, err := pterm.DefaultInteractiveConfirm.WithOnInterruptFunc(func() {
+		var result bool
+		if err := huh.NewForm(huh.NewGroup(huh.NewConfirm().Title(task.Prompt).Value(&result))).RunWithContext(ctx); errors.Is(err, huh.ErrUserAborted) {
 			cancel()
-		}).Show(task.Prompt); err != nil {
+			return ctx.Err()
+		} else if err != nil {
 			return err
 		} else if ctx.Err() != nil {
 			return ctx.Err()

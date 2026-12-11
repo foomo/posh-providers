@@ -17,11 +17,9 @@ import (
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
-	ptermx "github.com/foomo/posh/pkg/pterm"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 	"github.com/spf13/viper"
 )
 
@@ -98,21 +96,7 @@ func NewCommand(l log.Logger, gk *gokazi.Gokazi, kubectl *kubectl.Kubectl, opts 
 	}
 
 	for key, portForward := range inst.cfg {
-		description := fmt.Sprintf("Kubectl port-forward: %s.%s [%s]", portForward.Cluster, portForward.Target, portForward.Port)
-		if portForward.Description != "" {
-			description = portForward.Description
-		}
-
-		inst.gk.Add("kubeforward."+key, gokaziconfig.Task{
-			Name:        "kubectl",
-			Description: description,
-			Path:        "",
-			Cwd:         env.ProjectRoot(),
-			Args: []string{
-				"port-forward", portForward.Target, portForward.Port,
-				"--namespace", portForward.Namespace,
-			},
-		})
+		inst.gk.Add("kubeforward."+key, inst.task(portForward, ""))
 	}
 
 	inst.commandTree = tree.New(&tree.Node{
@@ -274,18 +258,18 @@ func (c *Command) connect(ctx context.Context, r *readline.Readline) error {
 
 		c.l.Infof("Starting port forward %s.%s [%s]", pf.Cluster, pf.Target, pf.Port)
 
-		cmd := exec.CommandContext(ctx, "kubectl",
-			"port-forward", pf.Target, pf.Port,
-			"--namespace", pf.Namespace,
-		)
+		// Re-register with the profile's kubeconfig so gokazi matches this process.
+		task := c.task(pf, profile)
+		c.gk.Add("kubeforward."+value, task)
+
+		cmd := exec.CommandContext(ctx, task.Name, task.Args...)
 		cmd.Args = append(cmd.Args, fs.Visited().Args()...)
 		cmd.Args = append(cmd.Args, r.AdditionalArgs()...)
-		cmd.Env = append(os.Environ(), c.kubectl.Cluster(pf.Cluster).Env(profile))
 
 		if debug {
-			cmd.Stderr = ptermx.NewWriter(pterm.Error)
+			cmd.Stderr = os.Stderr
 
-			cmd.Stdout = ptermx.NewWriter(pterm.Info)
+			cmd.Stdout = os.Stdout
 			if err := cmd.Run(); err != nil {
 				return err
 			}
@@ -309,4 +293,25 @@ func (c *Command) connect(ctx context.Context, r *readline.Readline) error {
 	}
 
 	return nil
+}
+
+// task returns the gokazi task for pf. The kubeconfig is passed as an argument,
+// not via KUBECONFIG, because gokazi matches processes by their arguments: forwards
+// with the same target and port on different clusters would otherwise collide.
+func (c *Command) task(pf PortForward, profile string) gokaziconfig.Task {
+	description := fmt.Sprintf("Kubectl port-forward: %s.%s [%s]", pf.Cluster, pf.Target, pf.Port)
+	if pf.Description != "" {
+		description = pf.Description
+	}
+
+	return gokaziconfig.Task{
+		Name:        "kubectl",
+		Description: description,
+		Cwd:         env.ProjectRoot(),
+		Args: []string{
+			"port-forward", pf.Target, pf.Port,
+			"--namespace", pf.Namespace,
+			"--kubeconfig", c.kubectl.Cluster(pf.Cluster).Config(profile),
+		},
+	}
 }

@@ -1,7 +1,8 @@
 package task
 
 // Task is a named shell task: an optional confirmation prompt, preconditions
-// that can skip it, dependencies run before it, and the commands it executes.
+// that can skip it, dependencies run before it, the commands it executes and
+// nested tasks.
 type Task struct {
 	// Prompt string to confirm execution
 	Prompt string `json:"prompt" yaml:"prompt"`
@@ -19,4 +20,15 @@ type Task struct {
 	Cmds []string `json:"cmds" yaml:"cmds"`
 	// Don't show in the completion list
 	Hidden bool `json:"hidden" yaml:"hidden"`
+	// Nested tasks, run as sub commands
+	Tasks map[string]Task `json:"tasks,omitempty" yaml:"tasks,omitempty"`
+}
+
+// flatten adds the task under name and, recursively, its nested tasks under
+// "name child" to ret.
+func (t Task) flatten(name string, ret map[string]Task) {
+	ret[name] = t
+	for child, task := range t.Tasks {
+		task.flatten(name+" "+child, ret)
+	}
 }

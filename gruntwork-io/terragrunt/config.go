@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/foomo/posh/pkg/util/files"
+	"github.com/foomo/posh/pkg/git"
 )
 
 // Config holds the terragrunt provider's configuration.
@@ -57,7 +57,7 @@ func (c Config) StackNames(ctx context.Context, env, site string) ([]string, err
 
 	root := c.StacksPath(env, site)
 
-	out, err := files.Find(ctx, root, "terragrunt.hcl", files.FindWithIsFile(true))
+	out, err := git.Find(ctx, root, "terragrunt.hcl")
 	if err != nil {
 		return nil, err
 	}

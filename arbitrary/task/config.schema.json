@@ -66,11 +66,18 @@
         "hidden": {
           "type": "boolean",
           "description": "Don't show in the completion list"
+        },
+        "tasks": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Task"
+          },
+          "type": "object",
+          "description": "Nested tasks, run as sub commands"
         }
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Task is a named shell task: an optional confirmation prompt, preconditions that can skip it, dependencies run before it, and the commands it executes."
+      "description": "Task is a named shell task: an optional confirmation prompt, preconditions that can skip it, dependencies run before it, the commands it executes and nested tasks."
     }
   }
 }

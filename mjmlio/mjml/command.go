@@ -3,21 +3,22 @@ package mjml
 import (
 	"context"
 	_ "embed"
+	"io"
 	"os"
 	"strings"
 
+	"github.com/foomo/posh-providers/pkg/ui"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
 	"github.com/samber/lo"
-	"golang.org/x/sync/errgroup"
 )
 
 //go:embed SKILL.md
@@ -178,28 +179,34 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 		dir = r.Args().At(0)
 	}
 
-	ctx, wg := c.wg(ctx, r)
 	c.l.Infof("Running mjml under %q", dir)
 
-	for _, src := range c.files(ctx, dir) {
-		wg.Go(func() error {
-			c.l.Info("└  " + src)
+	files := c.files(ctx, dir)
+	jobs := make([]ui.Job, 0, len(files))
+
+	for _, src := range files {
+		jobs = append(jobs, ui.Job{Name: src, Run: func(ctx context.Context, t *ui.Task, w io.Writer) error {
 			out := strings.ReplaceAll(src, ".mjml", ".html")
 			out = strings.ReplaceAll(out, "/src/", "/html/")
 
 			return shell.New(ctx, c.l, "mjml", src, "-o", out).
 				Args(r.AdditionalArgs()...).
+				Stdin(nil).
+				Stdout(w).
+				Stderr(w).
 				Run()
-		})
+		}})
 	}
 
-	return wg.Wait()
+	parallel, _ := r.FlagSets().Internal().GetInt("parallel")
+
+	return ui.Run(ctx, c.l, parallel, jobs...)
 }
 
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context) []string {
 	return c.cache.Get("paths", func() any {
-		if value, err := files.Find(ctx, ".", "*.mjml"); err != nil {
+		if value, err := git.Find(ctx, ".", "*.mjml"); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}
 		} else {
@@ -227,7 +234,7 @@ func (c *Command) files(ctx context.Context, root string) []string {
 	}
 
 	return c.cache.Get(cacheKey, func() any {
-		if value, err := files.Find(ctx, root, "*.mjml"); err != nil {
+		if value, err := git.Find(ctx, root, "*.mjml"); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}
 		} else {
@@ -241,15 +248,4 @@ func (c *Command) files(ctx context.Context, root string) []string {
 			return ret
 		}
 	}).([]string)
-}
-
-func (c *Command) wg(ctx context.Context, r *readline.Readline) (context.Context, *errgroup.Group) {
-	wg, ctx := errgroup.WithContext(ctx)
-	if value, _ := r.FlagSets().Internal().GetInt("parallel"); value != 0 {
-		wg.SetLimit(value)
-	} else {
-		wg.SetLimit(1)
-	}
-
-	return ctx, wg
 }

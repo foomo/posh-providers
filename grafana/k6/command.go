@@ -13,6 +13,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/env"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
@@ -115,7 +116,7 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, opts ...CommandOption
 				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
 					root := env.Path(inst.cfg.Path)
 
-					ret, err := files.Find(ctx, root, "*.k6.js", files.FindWithIsFile(true))
+					ret, err := git.Find(ctx, root, "*.k6.js")
 					if err != nil {
 						return nil
 					}

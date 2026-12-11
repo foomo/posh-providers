@@ -9,6 +9,7 @@ import (
 
 	"github.com/foomo/posh-providers/cloudflare/cloudflared"
 	"github.com/foomo/posh-providers/kubernetes/kubectl"
+	"github.com/foomo/posh/pkg/agent"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
@@ -16,7 +17,6 @@ import (
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 )
 
 //go:embed SKILL.md
@@ -272,7 +272,7 @@ func (c *Command) status(ctx context.Context, r *readline.Readline) error {
 		return err
 	}
 
-	data := pterm.TableData{
+	data := [][]string{
 		{"pid", "cmdline"},
 	}
 
@@ -280,7 +280,7 @@ func (c *Command) status(ctx context.Context, r *readline.Readline) error {
 		data = append(data, []string{p.PID, p.Cmdline})
 	}
 
-	return pterm.DefaultTable.WithHasHeader(true).WithData(data).Render()
+	return agent.Table(data, agent.WithHeader())
 }
 
 func (c *Command) clusterKubeconfig(ctx context.Context, r *readline.Readline) error {

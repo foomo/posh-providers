@@ -11,11 +11,11 @@ import (
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/pkg/errors"
 	"github.com/samber/lo"
 	"github.com/spf13/viper"
@@ -327,7 +327,7 @@ func (c *Command) aggregatePaths(ctx context.Context) []string {
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context, filename string) []string {
 	return c.cache.Get("paths-"+filename, func() any {
-		if value, err := files.Find(ctx, ".", filename, files.FindWithIgnore(`^\.`, "vendor", "node_modules")); err != nil {
+		if value, err := git.Find(ctx, ".", filename); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}
 		} else {

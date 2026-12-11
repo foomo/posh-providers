@@ -8,7 +8,6 @@ import (
 	"time"
 
 	gonet "github.com/foomo/go/net"
-	"github.com/pterm/pterm"
 )
 
 // PortForward sets up a `kubectl port-forward` session to forward a local port to a target in a Kubernetes cluster.
@@ -30,7 +29,7 @@ func PortForward(ctx context.Context, cluster *Cluster, target PortForwardTarget
 
 	pf.Env = append(os.Environ(), cluster.Env(target.Profile))
 
-	pterm.Debug.Printfln("Starting kubectl port-forward %s.%s [%s]", target.Namespace, target.Resource, portMapping)
+	cluster.l.Debugf("Starting kubectl port-forward %s.%s [%s]", target.Namespace, target.Resource, portMapping)
 
 	if err := pf.Start(); err != nil {
 		cancel(err)

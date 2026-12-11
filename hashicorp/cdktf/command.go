@@ -12,11 +12,11 @@ import (
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/spf13/viper"
 )
@@ -374,7 +374,7 @@ func (c *Command) unlock(ctx context.Context, r *readline.Readline) error {
 //nolint:forcetypeassert
 func (c *Command) stacks(ctx context.Context) []string {
 	return c.cache.Get("stacks", func() any {
-		if value, err := files.Find(ctx, c.cfg.Path, "*.stack.yaml", files.FindWithIgnore(`^\.`)); err != nil {
+		if value, err := git.Find(ctx, c.cfg.Path, "*.stack.yaml"); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return []string{}
 		} else {

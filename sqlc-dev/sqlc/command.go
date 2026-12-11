@@ -10,11 +10,11 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/env"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
 	"github.com/spf13/viper"
@@ -236,7 +236,7 @@ func (c *Command) completePaths(ctx context.Context, t tree.Root, r *readline.Re
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context) []string {
 	return c.cache.Get("paths", func() any {
-		if value, err := files.Find(ctx, ".", "sqlc.yaml"); err != nil {
+		if value, err := git.Find(ctx, ".", "sqlc.yaml"); err != nil {
 			c.l.Debug("failed to walk files", err.Error())
 			return nil
 		} else {

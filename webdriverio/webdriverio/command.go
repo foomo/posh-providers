@@ -14,11 +14,11 @@ import (
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
 	"github.com/spf13/viper"
@@ -376,7 +376,7 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 //nolint:forcetypeassert
 func (c *Command) paths(ctx context.Context) []string {
 	return c.cache.Get("paths", func() any {
-		values, err := files.Find(ctx, ".", "wdio.conf.ts", files.FindWithIgnore(`^\.`, "node_modules"))
+		values, err := git.Find(ctx, ".", "wdio.conf.ts")
 		if err != nil {
 			return []string{}
 		}
@@ -398,7 +398,7 @@ func (c *Command) paths(ctx context.Context) []string {
 //nolint:forcetypeassert
 func (c *Command) specs(ctx context.Context, dir string) []string {
 	return c.cache.Get("spec-"+strings.ReplaceAll(dir, "/", "-"), func() any {
-		if value, err := files.Find(ctx, dir+"/e2e/features", "*.feature"); err != nil {
+		if value, err := git.Find(ctx, dir+"/e2e/features", "*.feature"); err != nil {
 			return []string{}
 		} else if value == nil {
 			return []string{}

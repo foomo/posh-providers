@@ -9,7 +9,6 @@ import (
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/util/git"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 	"github.com/slack-go/slack"
 	"github.com/spf13/viper"
 )
@@ -147,7 +146,7 @@ func (s *Slack) SendUserMessage(ctx context.Context, markdown, channel string, a
 func (s *Slack) SendETCDUpdateMessage(ctx context.Context, cluster string) error {
 	user, err := git.ConfigUserName(ctx, s.l)
 	if err != nil {
-		pterm.Debug.Println("failed to get git user: " + err.Error())
+		s.l.Debug("failed to get git user: " + err.Error())
 
 		user = "unknown"
 	}

@@ -11,7 +11,6 @@ import (
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/pterm/pterm"
 	"github.com/spf13/viper"
 )
 
@@ -118,13 +117,13 @@ func (t *Teleport) Clusters(ctx context.Context) []string {
 			"--format", "json",
 		).Output()
 		if err != nil {
-			pterm.Error.Println(err.Error())
+			t.l.Error(err.Error())
 			return ret
 		}
 
 		var clusters []cluster
 		if err := json.Unmarshal(value, &clusters); err != nil {
-			pterm.Error.Println(err.Error())
+			t.l.Error(err.Error())
 			return ret
 		}
 
@@ -162,13 +161,13 @@ func (t *Teleport) Apps(ctx context.Context) []string {
 		).
 			Output()
 		if err != nil {
-			pterm.Error.Println(err.Error())
+			t.l.Error(err.Error())
 			return ret
 		}
 
 		var apps []app
 		if err := json.Unmarshal(value, &apps); err != nil {
-			pterm.Error.Println(err.Error())
+			t.l.Error(err.Error())
 			return ret
 		}
 
@@ -206,13 +205,13 @@ func (t *Teleport) Databases(ctx context.Context) []string {
 		).
 			Output()
 		if err != nil {
-			pterm.Error.Println(err.Error())
+			t.l.Error(err.Error())
 			return ret
 		}
 
 		var dbs []db
 		if err := json.Unmarshal(value, &dbs); err != nil {
-			pterm.Error.Println(err.Error())
+			t.l.Error(err.Error())
 			return ret
 		}
 

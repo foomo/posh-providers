@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/foomo/posh-providers/onepassword"
-	"github.com/foomo/posh-providers/pkg/ptermx"
 	"github.com/foomo/posh/pkg/agent"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
@@ -19,7 +18,6 @@ import (
 	"github.com/foomo/posh/pkg/util/suggests"
 	gap "github.com/muesli/go-app-paths"
 	"github.com/pkg/errors"
-	"github.com/pterm/pterm"
 	"github.com/spf13/viper"
 )
 
@@ -228,39 +226,26 @@ func (c *Command) Help(ctx context.Context, r *readline.Readline) string {
 // ------------------------------------------------------------------------------------------------
 
 func (c *Command) list(ctx context.Context, r *readline.Readline) error {
-	t := pterm.TreeNode{
-		Text: c.config.Filename() + ":",
-	}
-	{
-		child := pterm.TreeNode{
-			Text: "Environments:",
-		}
-		for _, request := range c.config.Environments() {
-			child.Children = append(child.Children, pterm.TreeNode{
-				Text: request,
-			})
+	list := agent.LeveledList{{Level: 0, Text: c.config.Filename() + ":"}}
+
+	for _, group := range []struct {
+		title string
+		items []string
+	}{
+		{"Environments:", c.config.Environments()},
+		{"Requests:", c.config.Requests()},
+	} {
+		if len(group.items) == 0 {
+			continue
 		}
 
-		if len(child.Children) > 0 {
-			t.Children = append(t.Children, child)
-		}
-	}
-	{
-		child := pterm.TreeNode{
-			Text: "Requests:",
-		}
-		for _, request := range c.config.Requests() {
-			child.Children = append(child.Children, pterm.TreeNode{
-				Text: request,
-			})
-		}
-
-		if len(child.Children) > 0 {
-			t.Children = append(t.Children, child)
+		list = append(list, agent.LeveledListItem{Level: 1, Text: group.title})
+		for _, item := range group.items {
+			list = append(list, agent.LeveledListItem{Level: 2, Text: item})
 		}
 	}
 
-	return agent.Tree(ptermx.LeveledList(t))
+	return agent.Tree(list)
 }
 
 func (c *Command) run(ctx context.Context, r *readline.Readline) error {
