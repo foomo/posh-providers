@@ -10,11 +10,11 @@ import (
 	"strings"
 
 	"github.com/foomo/posh-providers/onepassword"
-	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/env"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"

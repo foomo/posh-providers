@@ -14,12 +14,12 @@ import (
 
 	prompt2 "github.com/c-bata/go-prompt"
 	"github.com/foomo/go/options"
-	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh-providers/pkg/ui"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/exec"
+	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"

@@ -28,8 +28,8 @@ github.com/clipperhouse/uax29/v2 v2.7.0 h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJ
 github.com/clipperhouse/uax29/v2 v2.7.0/go.mod h1:EFJ2TJMRUaplDxHKj1qAEhCtQPW2tJSwu5BF98AuoVM=
 github.com/foomo/go v0.17.1 h1:tDrovWbh1dOzsBX19pII6nAPIECswhBmNSPEGBYNawY=
 github.com/foomo/go v0.17.1/go.mod h1:Zz5aBFte6ayLEJ17n4L1bqYmEEja9xTeLKC0Z1wAy+0=
-github.com/foomo/posh v0.22.1-0.20261211060225-0d1bc7cb945b h1:KMxFoB0DX58B/+RRUySJrMGsF5VXC+uyfaFhjhvjEfU=
-github.com/foomo/posh v0.22.1-0.20261211060225-0d1bc7cb945b/go.mod h1:hsT63+ez3F8/gJLipfRfw9B0bhuogY9PyG1RA/sUzhk=
+github.com/foomo/posh v0.23.0 h1:hH+ySkXCJS7HqYjZ1DghgYWY/F3PB+8aSUxsF5F5EIs=
+github.com/foomo/posh v0.23.0/go.mod h1:hsT63+ez3F8/gJLipfRfw9B0bhuogY9PyG1RA/sUzhk=
 github.com/frankban/quicktest v1.14.6 h1:7Xjx+VpznH+oBnejlPUj8oUpdxnVs4f8XU8WnHkI4W8=
 github.com/frankban/quicktest v1.14.6/go.mod h1:4ptaffx2x8+WTWXmUCuVU6aPUX1/Mz7zb5vbUoiM6w0=
 github.com/franklinkim/go-prompt v0.2.7-0.20210427061716-a8f4995d7aa5 h1:kXNtle4AoQnngdm+gwt4ku6Llbzw3EFHgZYpL618JaI=
