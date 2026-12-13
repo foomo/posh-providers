@@ -10,7 +10,7 @@ replace (
 )
 
 require (
-	github.com/digitalocean/godo v1.249.0
+	github.com/digitalocean/godo v1.250.0
 	github.com/foomo/go v0.17.1
 	github.com/foomo/posh v0.23.0
 	github.com/foomo/posh-providers v0.0.0-00010101000000-000000000000
