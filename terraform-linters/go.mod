@@ -6,8 +6,8 @@ replace github.com/foomo/posh-providers => ../
 
 require (
 	github.com/foomo/go v0.17.1
-	github.com/foomo/posh v0.23.1-0.20261215163641-5cf4f7880962
-	github.com/foomo/posh-providers v0.0.0-00010101000000-000000000000
+	github.com/foomo/posh v0.23.1-0.20261215195451-08d7a5eb5928
+	github.com/foomo/posh-providers v0.65.0
 )
 
 require (

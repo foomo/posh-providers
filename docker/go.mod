@@ -5,7 +5,7 @@ go 1.27.4
 replace github.com/foomo/posh-providers => ../
 
 require (
-	github.com/foomo/posh v0.23.1-0.20261215163641-5cf4f7880962
+	github.com/foomo/posh v0.23.1-0.20261215195451-08d7a5eb5928
 	github.com/moby/moby/client v0.6.3
 )
 

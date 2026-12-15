@@ -9,7 +9,7 @@ require (
 	github.com/allex/envsubst v1.0.8
 	github.com/charmbracelet/x/ansi v0.12.0
 	github.com/foomo/go v0.17.1
-	github.com/foomo/posh v0.23.1-0.20261215163641-5cf4f7880962
+	github.com/foomo/posh v0.23.1-0.20261215195451-08d7a5eb5928
 	github.com/pkg/errors v0.9.1
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/sync v0.25.0
