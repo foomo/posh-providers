@@ -13,7 +13,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -110,7 +110,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...Option) (*Command, erro
 				// "<template>" reads as a placeholder for the word "template".
 				Name:        "template-name",
 				Description: "Template directory under the configured template path to render",
-				Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+				Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 					return suggests.List(inst.paths(ctx))
 				},
 				Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
@@ -121,7 +121,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...Option) (*Command, erro
 					{
 						Name:        "path",
 						Description: "Target path passed through to hygen; not completed",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return nil
 						},
 					},
@@ -149,7 +149,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

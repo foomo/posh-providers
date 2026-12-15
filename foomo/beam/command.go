@@ -13,7 +13,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
@@ -95,7 +95,7 @@ func NewCommand(l log.Logger, beam *Beam, kubectl *kubectl.Kubectl, cloudflared 
 							{
 								Name:        "cluster",
 								Description: "Cluster name from the clusters config",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.beam.cfg.ClusterNames())
 								},
 							},
@@ -109,7 +109,7 @@ func NewCommand(l log.Logger, beam *Beam, kubectl *kubectl.Kubectl, cloudflared 
 							{
 								Name:        "cluster",
 								Description: "Cluster name from the clusters config",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.beam.cfg.ClusterNames())
 								},
 							},
@@ -124,7 +124,7 @@ func NewCommand(l log.Logger, beam *Beam, kubectl *kubectl.Kubectl, cloudflared 
 								Name:        "cluster",
 								Description: "Cluster name from the clusters config; all of them if omitted",
 								Optional:    true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.beam.cfg.ClusterNames())
 								},
 							},
@@ -144,7 +144,7 @@ func NewCommand(l log.Logger, beam *Beam, kubectl *kubectl.Kubectl, cloudflared 
 							{
 								Name:        "database",
 								Description: "Database name from the databases config",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.beam.cfg.DatabaseNames())
 								},
 							},
@@ -159,7 +159,7 @@ func NewCommand(l log.Logger, beam *Beam, kubectl *kubectl.Kubectl, cloudflared 
 								Name:        "database",
 								Description: "Database name from the databases config; all of them if omitted",
 								Optional:    true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.beam.cfg.DatabaseNames())
 								},
 							},
@@ -219,7 +219,7 @@ func (c *Command) Validate(ctx context.Context, r *readline.Readline) error {
 }
 
 // Complete returns shell completion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

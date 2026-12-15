@@ -11,7 +11,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util"
@@ -101,11 +101,11 @@ func NewCommand(l log.Logger, opts ...CommandOption) (*Command, error) {
 			{
 				Name:        "name",
 				Description: "Profile name from the profiles config, resolved to its url",
-				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-					var ret []goprompt.Suggest
+				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+					var ret []suggest.Suggest
 
 					for name, profile := range inst.cfg.Profiles {
-						ret = append(ret, goprompt.Suggest{Text: name, Description: profile.Description})
+						ret = append(ret, suggest.Suggest{Text: name, Description: profile.Description})
 					}
 
 					return ret
@@ -133,7 +133,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell autocompletion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

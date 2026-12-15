@@ -18,7 +18,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	env2 "github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/git"
@@ -150,18 +150,18 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 		Description: "Unit within the squadron to target; repeatable, omit for all units",
 		Repeat:      true,
 		Optional:    true,
-		Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+		Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 			cluster := r.Args().At(0)
 			fleet := r.Args().At(1)
 			squadron := r.Args().At(2)
 			//nolint:forcetypeassert
 			return inst.cache.Get(fmt.Sprintf("units-%s-%s-%s", squadron, cluster, fleet), func() any {
 				if value, err := inst.squadron.ListUnits(ctx, squadron, cluster, fleet, true); err != nil {
-					return []goprompt.Suggest{}
+					return []suggest.Suggest{}
 				} else {
 					return suggests.List(value)
 				}
-			}).([]goprompt.Suggest)
+			}).([]suggest.Suggest)
 		},
 	}
 	slackFlag := func(fs *readline.FlagSets) {
@@ -188,7 +188,7 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 		return fs.Default().SetValues("format", "text", "json")
 	}
 
-	clusterValues := func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+	clusterValues := func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 		var ret []string
 
 		for _, cluster := range inst.kubectl.Clusters() {
@@ -473,7 +473,7 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 					{
 						Name:        "fleet",
 						Description: "Fleet within the selected cluster",
-						Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+						Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 							var ret []string
 							if cluster, ok := inst.squadron.cfg.Cluster(r.Args().At(0)); ok {
 								ret = cluster.Fleets
@@ -485,7 +485,7 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 							{
 								Name:        "squadron",
 								Description: "Squadron to operate on, or 'all'",
-								Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+								Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 									if value, err := inst.squadron.List(); err != nil {
 										inst.l.Debug(err.Error())
 										return nil
@@ -547,7 +547,7 @@ func (c *Command) SkillMetadata(ctx context.Context, name string) command.SkillM
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

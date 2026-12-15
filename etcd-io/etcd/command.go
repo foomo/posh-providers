@@ -10,13 +10,12 @@ import (
 	"slices"
 	"strings"
 
-	prompt2 "github.com/c-bata/go-prompt"
 	"github.com/foomo/posh-providers/kubernetes/kubectl"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/prints"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -59,7 +58,7 @@ func NewCommand(l log.Logger, etcd *ETCD, kubectl *kubectl.Kubectl, opts ...Opti
 		{
 			Name:        "path",
 			Description: "etcd key to read or write, from the cluster's configured paths",
-			Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []prompt2.Suggest {
+			Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 				if value, ok := inst.etcd.cfg.Cluster(r.Args().At(0)); ok {
 					return suggests.List(value.Paths)
 				}
@@ -87,7 +86,7 @@ func NewCommand(l log.Logger, etcd *ETCD, kubectl *kubectl.Kubectl, opts ...Opti
 			{
 				Name:        "cluster",
 				Description: "Cluster to connect to; must be configured here and have a kubeconfig",
-				Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+				Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 					var ret []string
 
 					for _, cluster := range inst.etcd.kubectl.Clusters() {
@@ -136,7 +135,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell completion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

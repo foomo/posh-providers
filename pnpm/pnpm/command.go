@@ -14,7 +14,7 @@ import (
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -74,7 +74,7 @@ func NewCommand(l log.Logger, cache cache.Cache) *Command {
 					{
 						Name:        "path",
 						Description: "Workspace package directory to run in",
-						Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+						Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.paths(ctx))
 						},
 						Nodes: tree.Nodes{
@@ -85,7 +85,7 @@ func NewCommand(l log.Logger, cache cache.Cache) *Command {
 									{
 										Name:        "script",
 										Description: "Script name from the directory's package.json",
-										Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+										Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 											return suggests.List(inst.scripts(ctx, r.Args().At(1)))
 										},
 									},
@@ -126,7 +126,7 @@ func NewCommand(l log.Logger, cache cache.Cache) *Command {
 					{
 						Name:        "script",
 						Description: "Script name from the project's package.json",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.scripts(ctx, "."))
 						},
 					},
@@ -172,7 +172,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell completion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

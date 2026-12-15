@@ -15,7 +15,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -186,8 +186,8 @@ func NewCommand(l log.Logger, gcloud *gcloud.GCloud, op *onepassword.OnePassword
 							{
 								Name:        "command",
 								Description: "Read-only stack subcommand: init, output or history",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-									return []goprompt.Suggest{
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+									return []suggest.Suggest{
 										{Text: "init", Description: "Create an empty stack with the given name, ready for updates"},
 										{Text: "output", Description: "Show a stack's output properties"},
 										{Text: "history", Description: "Display history for a stack"},
@@ -358,8 +358,8 @@ func NewCommand(l log.Logger, gcloud *gcloud.GCloud, op *onepassword.OnePassword
 							{
 								Name:        "command",
 								Description: "State subcommand; delete, rename and unprotect mutate stack state",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-									return []goprompt.Suggest{
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+									return []suggest.Suggest{
 										{Text: "delete", Description: "Deletes a resource from a stack's state"},
 										{Text: "rename", Description: "Renames a resource from a stack's state"},
 										{Text: "unprotect", Description: "Unprotect resources in a stack's state"},
@@ -438,7 +438,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
@@ -487,13 +487,13 @@ func (c *Command) SkillMetadata(ctx context.Context, name string) command.SkillM
 // ~ Private methods
 // ------------------------------------------------------------------------------------------------
 
-func (c *Command) completeEnvs(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completeEnvs(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	//nolint:forcetypeassert
 	return c.cache.Get("envs", func() any {
 		entries, err := os.ReadDir(c.cfg.Path)
 		if err != nil {
 			c.l.Debug(err.Error())
-			return []goprompt.Suggest{}
+			return []suggest.Suggest{}
 		}
 
 		var ret []string
@@ -505,7 +505,7 @@ func (c *Command) completeEnvs(ctx context.Context, r *readline.Readline) []gopr
 		}
 
 		return suggests.List(ret)
-	}).([]goprompt.Suggest)
+	}).([]suggest.Suggest)
 }
 
 func (c *Command) configureStack(ctx context.Context, stackEnv, proj, stack string, be Backend, passphrase string) error {
@@ -580,14 +580,14 @@ func (c *Command) executeStack(ctx context.Context, r *readline.Readline) error 
 		Run()
 }
 
-func (c *Command) completeProjects(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completeProjects(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 	e := r.Args().At(0)
 	//nolint:forcetypeassert
 	return c.cache.Get("projects-"+e, func() any {
 		entries, err := os.ReadDir(path.Join(c.cfg.Path, e))
 		if err != nil {
 			c.l.Debug(err.Error())
-			return []goprompt.Suggest{}
+			return []suggest.Suggest{}
 		}
 
 		var ret []string
@@ -599,10 +599,10 @@ func (c *Command) completeProjects(ctx context.Context, t tree.Root, r *readline
 		}
 
 		return suggests.List(ret)
-	}).([]goprompt.Suggest)
+	}).([]suggest.Suggest)
 }
 
-func (c *Command) completeStacks(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completeStacks(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 	e := r.Args().At(0)
 	project := r.Args().At(2)
 	//nolint:forcetypeassert
@@ -610,7 +610,7 @@ func (c *Command) completeStacks(ctx context.Context, t tree.Root, r *readline.R
 		entries, err := os.ReadDir(path.Join(c.cfg.Path, e, project))
 		if err != nil {
 			c.l.Debug(err.Error())
-			return []goprompt.Suggest{}
+			return []suggest.Suggest{}
 		}
 
 		var ret []string
@@ -622,5 +622,5 @@ func (c *Command) completeStacks(ctx context.Context, t tree.Root, r *readline.R
 		}
 
 		return suggests.List(ret)
-	}).([]goprompt.Suggest)
+	}).([]suggest.Suggest)
 }

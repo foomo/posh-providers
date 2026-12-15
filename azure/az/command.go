@@ -12,7 +12,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	pkgexec "github.com/foomo/posh/pkg/exec"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
@@ -126,14 +126,14 @@ func NewCommand(l log.Logger, az *AZ, kubectl *kubectl.Kubectl, opts ...CommandO
 					{
 						Name:        "subscription",
 						Description: "Name of the subscription",
-						Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+						Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.az.cfg.SubscriptionNames())
 						},
 						Nodes: tree.Nodes{
 							{
 								Name:        "vault",
 								Description: "Name of the vault",
-								Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+								Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 									ret, err := inst.az.cfg.Subscription(r.Args().At(1))
 									if err != nil {
 										return nil
@@ -319,14 +319,14 @@ func NewCommand(l log.Logger, az *AZ, kubectl *kubectl.Kubectl, opts ...CommandO
 					{
 						Name:        "subscription",
 						Description: "Name of the subscription",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.az.cfg.SubscriptionNames())
 						},
 					},
 					{
 						Name:        "artifactory",
 						Description: "Name of the artifactory",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							ret, err := inst.az.cfg.Subscription(r.Args().At(1))
 							if err != nil {
 								return nil
@@ -345,14 +345,14 @@ func NewCommand(l log.Logger, az *AZ, kubectl *kubectl.Kubectl, opts ...CommandO
 					{
 						Name:        "subscription",
 						Description: "Name of the subscription",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.az.cfg.SubscriptionNames())
 						},
 					},
 					{
 						Name:        "cluster",
 						Description: "Name of the cluster",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							ret, err := inst.az.cfg.Subscription(r.Args().At(1))
 							if err != nil {
 								return nil
@@ -394,7 +394,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
@@ -785,7 +785,7 @@ func (c *Command) vaultCertificateShow(ctx context.Context, r *readline.Readline
 		Run()
 }
 
-func (c *Command) completeVaultEntries(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completeVaultEntries(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 	sub, vault, err := c.vaultTarget(r)
 	if err != nil {
 		c.l.Debug(err.Error())
@@ -804,7 +804,7 @@ func (c *Command) completeVaultEntries(ctx context.Context, t tree.Root, r *read
 			"-o", "tsv",
 		).Stdout(&buf).Run(); err != nil {
 			c.l.Debug(err.Error())
-			return []goprompt.Suggest{}
+			return []suggest.Suggest{}
 		}
 
 		var ret []string

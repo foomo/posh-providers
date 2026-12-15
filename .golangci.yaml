@@ -82,9 +82,6 @@ linters:
       tool-forbidden: true
       toolchain-forbidden: true
       go-version-pattern: '\d\.\d+(\.0)?'
-      replace-allow-list:
-        - github.com/c-bata/go-prompt
-        - github.com/pkg/term
   exclusions:
     generated: lax
     presets:

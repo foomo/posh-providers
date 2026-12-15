@@ -11,7 +11,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/exec"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
@@ -100,7 +100,7 @@ func NewCommand(l log.Logger, kubectl *kubectl.Kubectl, opts ...options.Option[*
 		Nodes: tree.Nodes{
 			{
 				Name: "cluster",
-				Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+				Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 					return suggests.List(inst.kubectl.Clusters())
 				},
 				Description: "Cluster name, selecting the kubeconfig every subcommand runs with",
@@ -142,8 +142,8 @@ func NewCommand(l log.Logger, kubectl *kubectl.Kubectl, opts ...options.Option[*
 								Description: "Which part of the release to download",
 								Repeat:      false,
 								Optional:    false,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-									return []goprompt.Suggest{
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+									return []suggest.Suggest{
 										{Text: "all", Description: "Download all information for a named release"},
 										{Text: "hooks", Description: "Download all hooks for a named release"},
 										{Text: "manifest", Description: "Download the manifest for a named release"},
@@ -295,7 +295,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

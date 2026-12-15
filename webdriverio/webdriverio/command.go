@@ -16,7 +16,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -102,21 +102,21 @@ func NewCommand(l log.Logger, c cache.Cache, op *onepassword.OnePassword, opts .
 			{
 				Name:        "mode",
 				Description: "Run mode",
-				Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+				Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 					return suggests.List(inst.cfg.Modes.Keys())
 				},
 				Nodes: tree.Nodes{
 					{
 						Name:        "site",
 						Description: "Configured site",
-						Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+						Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.cfg.Sites.Keys())
 						},
 						Nodes: tree.Nodes{
 							{
 								Name:        "env",
 								Description: "Configured env",
-								Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+								Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 									if value, ok := inst.cfg.Sites[r.Args().At(1)]; ok {
 										return suggests.List(value.Keys())
 									}
@@ -165,7 +165,7 @@ func NewCommand(l log.Logger, c cache.Cache, op *onepassword.OnePassword, opts .
 										Description: "Directory holding e2e/wdio.conf.ts; every discovered directory if omitted",
 										Repeat:      false,
 										Optional:    true,
-										Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+										Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 											return suggests.List(inst.paths(ctx))
 										},
 									},
@@ -197,7 +197,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

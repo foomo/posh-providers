@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	prompt2 "github.com/c-bata/go-prompt"
 	"github.com/foomo/go/options"
 	"github.com/foomo/posh-providers/pkg/ui"
 	"github.com/foomo/posh/pkg/cache"
@@ -21,7 +20,7 @@ import (
 	"github.com/foomo/posh/pkg/exec"
 	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -80,7 +79,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 		Name:        "path",
 		Description: "Module directory; every directory containing a go.mod if omitted",
 		Optional:    true,
-		Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+		Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 			return inst.completePaths(ctx, "go.mod", true)
 		},
 	}
@@ -89,7 +88,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 		Name:        "path",
 		Description: "generate.go file; every generate.go in the project if omitted",
 		Optional:    true,
-		Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+		Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 			return inst.completePaths(ctx, "generate.go", false)
 		},
 	}
@@ -265,7 +264,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 						Name:        "package",
 						Description: "Package within the module; ./... in every module if omitted",
 						Optional:    true,
-						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 							return inst.completeTestPackages(ctx, r.Args().At(1))
 						},
 					},
@@ -273,7 +272,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 						Name:        "test",
 						Description: "Single test to run; every test in the package if omitted",
 						Optional:    true,
-						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 							return inst.completeTests(ctx, r.Args().At(1), r.Args().At(2))
 						},
 					},
@@ -299,7 +298,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 						Name:        "package",
 						Description: "Package within the module; ./... in every module if omitted",
 						Optional:    true,
-						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 							return inst.completeTestPackages(ctx, r.Args().At(1))
 						},
 					},
@@ -307,7 +306,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 						Name:        "fuzz",
 						Description: "Fuzz target to fuzz; omitted only replays the existing corpus",
 						Optional:    true,
-						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 							return inst.completeFuzz(ctx, r.Args().At(1), r.Args().At(2))
 						},
 					},
@@ -334,7 +333,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 						Name:        "package",
 						Description: "Package within the module; ./... in every module if omitted",
 						Optional:    true,
-						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 							return inst.completeTestPackages(ctx, r.Args().At(1))
 						},
 					},
@@ -342,7 +341,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 						Name:        "bench",
 						Description: "Single benchmark to run; every benchmark in the package if omitted",
 						Optional:    true,
-						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 							return inst.completeBenchmarks(ctx, r.Args().At(1), r.Args().At(2))
 						},
 					},
@@ -367,7 +366,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...options.Option[*Command
 						Description: "Main package to build; every main package in the module if omitted",
 						Repeat:      true,
 						Optional:    true,
-						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []prompt2.Suggest {
+						Suggest: func(ctx context.Context, p tree.Root, r *readline.Readline) []suggest.Suggest {
 							return inst.completePackages(ctx, r.Args().At(1))
 						},
 					},
@@ -395,7 +394,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell autocompletion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
@@ -1013,11 +1012,11 @@ func (c *Command) generate(ctx context.Context, r *readline.Readline) error {
 	return wg.Wait()
 }
 
-func (c *Command) completePaths(ctx context.Context, filename string, dir bool) []goprompt.Suggest {
+func (c *Command) completePaths(ctx context.Context, filename string, dir bool) []suggest.Suggest {
 	return suggests.List(c.paths(ctx, filename, dir))
 }
 
-func (c *Command) completePackages(ctx context.Context, dir string) []goprompt.Suggest {
+func (c *Command) completePackages(ctx context.Context, dir string) []suggest.Suggest {
 	return suggests.List(c.packages(ctx, dir))
 }
 
@@ -1081,7 +1080,7 @@ func (c *Command) goDirs(ctx context.Context, dir string) []string {
 	return slices.Compact(ret)
 }
 
-func (c *Command) completeTestPackages(ctx context.Context, dir string) []goprompt.Suggest {
+func (c *Command) completeTestPackages(ctx context.Context, dir string) []suggest.Suggest {
 	return suggests.List(c.testPackages(ctx, dir))
 }
 
@@ -1133,7 +1132,7 @@ func (c *Command) testPackages(ctx context.Context, dir string) []string {
 	}).([]string)
 }
 
-func (c *Command) completeTests(ctx context.Context, dir, pkg string) []goprompt.Suggest {
+func (c *Command) completeTests(ctx context.Context, dir, pkg string) []suggest.Suggest {
 	if pkg == "" {
 		return nil
 	}
@@ -1141,7 +1140,7 @@ func (c *Command) completeTests(ctx context.Context, dir, pkg string) []goprompt
 	return suggests.List(c.list(ctx, dir, pkg, "Test"))
 }
 
-func (c *Command) completeFuzz(ctx context.Context, dir, pkg string) []goprompt.Suggest {
+func (c *Command) completeFuzz(ctx context.Context, dir, pkg string) []suggest.Suggest {
 	if pkg == "" {
 		return nil
 	}
@@ -1149,7 +1148,7 @@ func (c *Command) completeFuzz(ctx context.Context, dir, pkg string) []goprompt.
 	return suggests.List(c.list(ctx, dir, pkg, "Fuzz"))
 }
 
-func (c *Command) completeBenchmarks(ctx context.Context, dir, pkg string) []goprompt.Suggest {
+func (c *Command) completeBenchmarks(ctx context.Context, dir, pkg string) []suggest.Suggest {
 	if pkg == "" {
 		return nil
 	}
