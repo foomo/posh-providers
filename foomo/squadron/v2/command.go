@@ -276,8 +276,9 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 				fs.Default().Bool("raw", false, "print raw output without highlighting")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
 				fs.Default().String("output", "", "path to write the output to")
-				fs.Default().String("flux-namespace", "flux-system", "namespace of the emitted Flux objects")
-				fs.Default().String("push", "", "push the output as OCI artifact with the flux CLI (oci://registry/repository:tag)")
+				fs.Default().String("flux-namespace", "", "namespace of the emitted Flux objects (default: flux.namespace from the config, else flux-system)")
+				fs.Default().Bool("push", false, "push the output as OCI artifact to every ref in flux.tags")
+				fs.Internal().StringSlice("push-args", nil, "additional flux push artifact args")
 
 				return nil
 			},
@@ -637,7 +638,9 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 		)
 	}
 
-	if slices.Contains([]string{"up", "down", "rollback"}, cmd) && cfgCluster.Confirm {
+	// flux --push publishes an artifact that Flux deploys, so it needs the same confirmation.
+	fluxPush, _ := fs.GetBool("push")
+	if (slices.Contains([]string{"up", "down", "rollback"}, cmd) || (cmd == "flux" && fluxPush)) && cfgCluster.Confirm {
 		// This project marked the cluster as requiring confirmation, and an
 		// agent has no terminal to confirm on. Refusing is the safe reading:
 		// treating agent mode as consent would silently invert the request for

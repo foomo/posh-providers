@@ -5,13 +5,13 @@ shared registry, and `up --push` does both. `status`, `diff`, `template`,
 `config`, `list` and `schema` are read-only and safe for orientation. `flux`
 output has plain-text secrets; `--push` deploys it via Flux.
 
-Where this project marks a cluster `confirm`, `up`, `down` and `rollback` are
-refused outright under an agent rather than prompting: the prompt needs a
+Where this project marks a cluster `confirm`, `up`, `down`, `rollback` and
+`flux --push` are refused under an agent rather than prompting: the prompt needs a
 terminal, and the project singled out that cluster as needing a human. No flag
 overrides this - ask the user to run it in an interactive shell.
 
-Where a cluster is marked for notification, those same three verbs post to
-Slack, tagged with the current git ref and git user name. `--slack` forces this
+Where a cluster is marked for notification, `up`, `down` and `rollback` post to
+Slack, tagged with the current git ref and user name. `--slack` forces this
 on for clusters that do not have it set.
 
 Naming no unit targets every unit; `all` in place of a single name in the third
