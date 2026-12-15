@@ -2,7 +2,9 @@
 
 `up`, `down` and `rollback` change a live cluster. `push` publishes images to a
 shared registry, and `up --push` does both. `status`, `diff`, `template`,
-`config`, `list` and `schema` are read-only and safe for orientation.
+`flux`, `config`, `list` and `schema` are read-only and safe for orientation.
+
+`flux` output holds rendered secrets in plain text.
 
 Where this project marks a cluster `confirm`, `up`, `down` and `rollback` are
 refused outright under an agent rather than prompting: the prompt needs a
@@ -26,9 +28,9 @@ files within them. Selectable clusters are the intersection with the configured
 kubectl clusters, so a cluster configured here without a matching kubectl entry
 is never offered.
 
-`--tag` sets the image tag via the `TAG` environment variable rather than a
-flag; `--tags` is unrelated and filters units by their config tags. Flags after
-a `--` separator are passed through to helm.
+`--tag` sets the image tag via the `TAG` environment variable; `--tags` is
+unrelated and filters units by their config tags. Flags after a `--` separator
+are passed through to helm.
 
 #### Configuration
 

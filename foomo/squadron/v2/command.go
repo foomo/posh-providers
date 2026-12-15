@@ -265,6 +265,24 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Execute: inst.execute,
 		},
 		{
+			Name:        "flux",
+			Description: "Render units as Flux HelmRelease, HelmRepository and OCIRepository objects",
+			Args:        tree.Args{unitsArg},
+			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
+				fs.Default().Bool("raw", false, "print raw output without highlighting")
+				fs.Default().String("tags", "", "list of tags to include or exclude")
+				fs.Default().String("output", "", "path to write the output to")
+				fs.Default().String("flux-namespace", "flux-system", "namespace of the emitted Flux objects")
+
+				return nil
+			},
+			Execute: inst.execute,
+		},
+		{
 			Name:        "list",
 			Description: "List squadron units",
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
@@ -595,7 +613,7 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	}
 
 	{ // handle pass through flags
-		if slices.Contains([]string{"up", "diff", "template"}, cmd) {
+		if slices.Contains([]string{"up", "diff", "template", "flux"}, cmd) {
 			passFlags = append(passFlags, "--set", "global.foomo.squadron.fleet="+fleet)
 		}
 
@@ -651,7 +669,7 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	}
 
 	flags := r.FlagSets().Default().Args()
-	if slices.Contains([]string{"up", "diff", "down", "rollback", "status", "template"}, cmd) {
+	if slices.Contains([]string{"up", "diff", "down", "rollback", "status", "template", "flux"}, cmd) {
 		flags = append(flags, "--namespace", c.namespaceFn(cluster, fleet))
 	}
 
