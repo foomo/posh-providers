@@ -277,6 +277,7 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 				fs.Default().String("tags", "", "list of tags to include or exclude")
 				fs.Default().String("output", "", "path to write the output to")
 				fs.Default().String("flux-namespace", "flux-system", "namespace of the emitted Flux objects")
+				fs.Default().String("push", "", "push the output as OCI artifact with the flux CLI (oci://registry/repository:tag)")
 
 				return nil
 			},

@@ -2,9 +2,8 @@
 
 `up`, `down` and `rollback` change a live cluster. `push` publishes images to a
 shared registry, and `up --push` does both. `status`, `diff`, `template`,
-`flux`, `config`, `list` and `schema` are read-only and safe for orientation.
-
-`flux` output holds rendered secrets in plain text.
+`config`, `list` and `schema` are read-only and safe for orientation. `flux`
+output has plain-text secrets; `--push` deploys it via Flux.
 
 Where this project marks a cluster `confirm`, `up`, `down` and `rollback` are
 refused outright under an agent rather than prompting: the prompt needs a
