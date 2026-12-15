@@ -17,7 +17,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/spf13/viper"
@@ -109,7 +109,7 @@ func NewCommand(l log.Logger, gk *gokazi.Gokazi, opts ...CommandOption) (*Comman
 						Description: "Process name; omit to stop every task in the registry",
 						Repeat:      true,
 						Optional:    true,
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							tasks, err := inst.gk.List(ctx)
 							if err != nil {
 								return nil
@@ -142,7 +142,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell completion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

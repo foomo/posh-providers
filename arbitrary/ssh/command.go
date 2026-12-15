@@ -8,7 +8,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
@@ -84,7 +84,7 @@ func NewCommand(l log.Logger, ssh *SSH, opts ...CommandOption) *Command {
 								Description: "Port forward name from the portForwards config; all of them if omitted",
 								Repeat:      true,
 								Optional:    true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.ssh.Config().PortForwardNames())
 								},
 							},
@@ -100,7 +100,7 @@ func NewCommand(l log.Logger, ssh *SSH, opts ...CommandOption) *Command {
 								Description: "Port forward name from the portForwards config; all of them if omitted",
 								Repeat:      true,
 								Optional:    true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.ssh.Config().PortForwardNames())
 								},
 							},
@@ -122,7 +122,7 @@ func NewCommand(l log.Logger, ssh *SSH, opts ...CommandOption) *Command {
 								Description: "Socks5 tunnel name from the socks5Tunnels config; all of them if omitted",
 								Repeat:      true,
 								Optional:    true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.ssh.Config().Socks5TunnelNames())
 								},
 							},
@@ -138,7 +138,7 @@ func NewCommand(l log.Logger, ssh *SSH, opts ...CommandOption) *Command {
 								Description: "Socks5 tunnel name from the socks5Tunnels config; all of them if omitted",
 								Repeat:      true,
 								Optional:    true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.ssh.Config().Socks5TunnelNames())
 								},
 							},
@@ -168,7 +168,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

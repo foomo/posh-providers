@@ -11,7 +11,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -137,8 +137,8 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, opts ...CommandOption
 					{
 						Name:        "name",
 						Description: "Which console to open",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-							return []goprompt.Suggest{
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+							return []suggest.Suggest{
 								{Text: "ga"},
 								{Text: "gtm-web"},
 								{Text: "gtm-server"},
@@ -196,8 +196,8 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, opts ...CommandOption
 							{
 								Name:        "resource",
 								Description: "Name of the resource",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-									return []goprompt.Suggest{
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+									return []suggest.Suggest{
 										{Text: "built-in-variables"},
 										{Text: "environments"},
 										{Text: "folders"},
@@ -228,8 +228,8 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, opts ...CommandOption
 							{
 								Name:        "resource",
 								Description: "Name of the resource",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-									return []goprompt.Suggest{
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+									return []suggest.Suggest{
 										{Text: "built-in-variables"},
 										{Text: "environments"},
 										{Text: "clients"},
@@ -304,7 +304,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell completion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
@@ -670,7 +670,7 @@ func (c *Command) diff(ctx context.Context, r *readline.Readline, cmd string) er
 	return nil
 }
 
-func (c *Command) completePaths(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completePaths(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 	return suggests.List(c.paths(ctx))
 }
 

@@ -10,7 +10,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -103,7 +103,7 @@ func NewCommand(l log.Logger, cache cache.Cache, stackit *Stackit, kubectl *kube
 				Nodes: tree.Nodes{
 					{
 						Name: "project",
-						Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+						Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.stackit.Config().ProjectNames())
 						},
 						Description: "Project to run against, keyed as configured under projects",
@@ -115,10 +115,10 @@ func NewCommand(l log.Logger, cache cache.Cache, stackit *Stackit, kubectl *kube
 									{
 										Name:        "cluster",
 										Description: "Cluster to create the kubeconfig for, keyed as configured under the project",
-										Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+										Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 											project, err := inst.stackit.Config().Project(r.Args().At(1))
 											if err != nil {
-												return []goprompt.Suggest{}
+												return []suggest.Suggest{}
 											}
 
 											return suggests.List(project.ClusterNames())
@@ -156,7 +156,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell completion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

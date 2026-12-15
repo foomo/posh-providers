@@ -8,7 +8,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/files"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -66,7 +66,7 @@ func NewCommand(l log.Logger, zip *Zip, opts ...CommandOption) *Command {
 					{
 						Name:        "filename",
 						Description: "Path to the zip file; it is extracted into its own directory",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							ret, _ := files.Find(ctx, ".", "*.zip",
 								files.FindWithIgnore(`^\.`, "vendor", "node_modules"),
 							)
@@ -98,7 +98,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

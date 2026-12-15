@@ -12,7 +12,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -97,7 +97,7 @@ func NewCommand(l log.Logger, cloudflared *Cloudflared, opts ...CommandOption) (
 							{
 								Name:        "name",
 								Description: "Name of the access",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.cloudflared.Config().AccessNames())
 								},
 							},
@@ -111,7 +111,7 @@ func NewCommand(l log.Logger, cloudflared *Cloudflared, opts ...CommandOption) (
 							{
 								Name:        "name",
 								Description: "Name of the access",
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.cloudflared.Config().AccessNames())
 								},
 							},
@@ -253,7 +253,7 @@ func (c *Command) SkillMetadata(ctx context.Context, name string) command.SkillM
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

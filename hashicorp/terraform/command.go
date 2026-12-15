@@ -12,7 +12,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	pkgexec "github.com/foomo/posh/pkg/exec"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/spf13/viper"
@@ -125,7 +125,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...CommandOption) (*Comman
 								Description: "Restrict to these modules/resources; every resource in the workspace if omitted",
 								Optional:    true,
 								Repeat:      true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.cfg.WorkspaceTargets(r.Args().At(0)))
 								},
 							},
@@ -151,7 +151,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...CommandOption) (*Comman
 								Description: "Restrict to these modules/resources; every resource in the workspace if omitted",
 								Optional:    true,
 								Repeat:      true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.cfg.WorkspaceTargets(r.Args().At(0)))
 								},
 							},
@@ -178,7 +178,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...CommandOption) (*Comman
 								Description: "Restrict to these modules/resources; every resource in the workspace if omitted",
 								Optional:    true,
 								Repeat:      true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.cfg.WorkspaceTargets(r.Args().At(0)))
 								},
 							},
@@ -334,7 +334,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
@@ -503,7 +503,7 @@ func (c *Command) unlock(ctx context.Context, r *readline.Readline) error {
 		Run()
 }
 
-func (c *Command) getWorkspaces(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) getWorkspaces(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.cache.GetSuggests("workspaces", func() any {
 		workspaces := c.cfg.WorkspaceNames()
 		if len(workspaces) == 0 {

@@ -16,7 +16,7 @@ import (
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -105,7 +105,7 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, cache cache.Cache, op
 			Name:        "stacks",
 			Description: "Stacks to run in, relative to the site directory; required, one terragrunt run each",
 			Repeat:      true,
-			Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+			Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 				return inst.getStacks(ctx, r)
 			},
 		},
@@ -179,7 +179,7 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, cache cache.Cache, op
 							},
 							// {
 							// 	Name: "command",
-							// 	Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+							// 	Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 							// 		return []prompt.Suggest{
 							// 			// terraform: main commands
 							// 			{Text: "init", Description: "Prepare your working directory for other commands"},
@@ -213,7 +213,7 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, cache cache.Cache, op
 							// 			Name:        "stacks",
 							// 			Description: "Stacks to run",
 							// 			Repeat:      true,
-							// 			Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+							// 			Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							// 				return inst.getStacks(ctx, r)
 							// 			},
 							// 		},
@@ -246,7 +246,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
@@ -348,13 +348,13 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	return nil
 }
 
-func (c *Command) getEnvs(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) getEnvs(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.cache.GetSuggests("envs", func() any {
 		return suggests.List(c.cfg.EnvNames())
 	})
 }
 
-func (c *Command) getSites(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) getSites(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	envName := r.Args().At(0)
 
 	return c.cache.GetSuggests("sites-"+envName, func() any {
@@ -362,7 +362,7 @@ func (c *Command) getSites(ctx context.Context, r *readline.Readline) []goprompt
 	})
 }
 
-func (c *Command) getStacks(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) getStacks(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	envName := r.Args().At(0)
 	site := r.Args().At(1)
 

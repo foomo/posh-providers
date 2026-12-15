@@ -13,7 +13,7 @@ import (
 	"github.com/foomo/posh/pkg/exec"
 	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/pkg/errors"
@@ -89,7 +89,7 @@ func NewCommand(l log.Logger, c cache.Cache, opts ...options.Option[*Command]) *
 			Description: "Directory to scan; every directory containing a " + filename + " if omitted",
 			Optional:    true,
 			Repeat:      true,
-			Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+			Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 				return suggests.List(inst.paths(ctx, filename))
 			},
 		}
@@ -138,7 +138,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

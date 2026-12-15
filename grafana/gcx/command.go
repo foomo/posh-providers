@@ -13,7 +13,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util"
@@ -108,7 +108,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...CommandOption) (*Comman
 			{
 				Name:        "env",
 				Description: "Environment name from the gcx config, supplying the server, org and token",
-				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 					return suggests.List(inst.cfg.EnvNames())
 				},
 			},
@@ -117,7 +117,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...CommandOption) (*Comman
 				Description: "Command and flags passed through to gcx, completed by gcx itself",
 				Repeat:      true,
 				Optional:    true,
-				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 					return exec2.Complete(ctx, inst.name, 1, r)
 				},
 			},
@@ -143,7 +143,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell autocompletion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
