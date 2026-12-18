@@ -8,6 +8,7 @@ package squadron
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	testingx "github.com/foomo/go/testing"
@@ -59,12 +60,12 @@ func newConfirmCommand(t *testing.T) *Command {
 // newUpReadline returns a Readline positioned exactly as the tree would leave
 // it for `squadron prod default myapp up myunit`, with the flag sets the "up"
 // node registers so execute's flag lookups resolve.
-func newUpReadline(t *testing.T, cmd string) *readline.Readline {
+func newUpReadline(t *testing.T, cmd string, flags ...string) *readline.Readline {
 	t.Helper()
 
 	r, err := readline.New(log.NewFmt())
 	require.NoError(t, err)
-	require.NoError(t, r.Parse("squadron prod default myapp "+cmd+" myunit"))
+	require.NoError(t, r.Parse(strings.Join(append([]string{"squadron prod default myapp", cmd, "myunit"}, flags...), " ")))
 
 	// Sanity-check the arg layout execute indexes into: [0]=cluster,
 	// [1]=fleet, [2]=squadron, [3]=cmd, [4:]=units.
@@ -81,6 +82,8 @@ func newUpReadline(t *testing.T, cmd string) *readline.Readline {
 	fs.Internal().StringSlice("build-args", nil, "additional docker buildx build args")
 	fs.Default().String("tags", "", "list of tags to include or exclude")
 	fs.Default().String("revision", "", "revision number to rollback to")
+	fs.Default().Bool("push", false, "push images and the emitted artifact")
+	fs.Default().Bool("emitter-flux-reconcile", false, "reconcile the flux sync")
 	r.SetFlagSets(fs)
 	require.NoError(t, r.ParseFlagSets())
 
@@ -92,14 +95,15 @@ func newUpReadline(t *testing.T, cmd string) *readline.Readline {
 func TestExecuteRefusesConfirmClusterUnderAgent(t *testing.T) {
 	testingx.Tags(t, tagx.Short)
 
-	for _, cmd := range []string{"up", "down", "rollback"} {
-		t.Run(cmd, func(t *testing.T) {
+	for _, args := range [][]string{{"up"}, {"down"}, {"rollback"}, {"emit", "--push"}, {"emit", "--emitter-flux-reconcile"}} {
+		cmd := args[0]
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			// Force agent mode on deterministically. The ambient environment
 			// sets CLAUDECODE, so this must not be left to detection.
 			defer agent.SetDetected(true)()
 
 			c := newConfirmCommand(t)
-			r := newUpReadline(t, cmd)
+			r := newUpReadline(t, cmd, args[1:]...)
 
 			err := c.execute(context.Background(), r)
 
@@ -120,13 +124,16 @@ func TestExecuteAgentModeAllowsReadOnlyCluster(t *testing.T) {
 
 	defer agent.SetDetected(true)()
 
-	c := newConfirmCommand(t)
-	r := newUpReadline(t, "status")
+	for _, cmd := range []string{"status", "emit"} {
+		t.Run(cmd, func(t *testing.T) {
+			c := newConfirmCommand(t)
+			r := newUpReadline(t, cmd)
 
-	// status shells out to the squadron binary, which is absent here, so the
-	// call fails - but it must fail past the refusal branch, never with the
-	// refusal message.
-	if err := c.execute(context.Background(), r); err != nil {
-		assert.NotContains(t, err.Error(), "requires interactive confirmation")
+			// The squadron binary is absent here, so the call fails - but it must
+			// fail past the refusal branch, never with the refusal message.
+			if err := c.execute(context.Background(), r); err != nil {
+				assert.NotContains(t, err.Error(), "requires interactive confirmation")
+			}
+		})
 	}
 }

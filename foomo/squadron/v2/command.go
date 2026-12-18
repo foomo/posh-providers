@@ -265,6 +265,39 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 			Execute: inst.execute,
 		},
 		{
+			Name:        "emit",
+			Description: "Render units as resources for a GitOps tool and optionally build and push",
+			Args:        tree.Args{unitsArg},
+			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
+				fs.Default().String("emitter", "flux", "emitter to render the units for")
+				fs.Default().String("emitter-namespace", "", "namespace of the emitted objects (default: flux.namespace from the config, else flux-system)")
+				fs.Default().Bool("emitter-flux-reconcile", false, "after the push, reconcile the flux-operator sync Kustomization with its source; needs cluster access")
+				fs.Default().Bool("raw", false, "print raw output without highlighting")
+				fs.Default().String("tags", "", "list of tags to include or exclude")
+				fs.Default().String("output", "", "path to write the output to")
+				fs.Default().Bool("push", false, "push images, then the emitted objects as OCI artifact to every ref in flux.tags")
+				fs.Default().Int64("parallel", 1, "number of parallel processes")
+				// internal
+				fs.Internal().Bool("build", false, "build image")
+				fs.Internal().String("tag", "", "image tag")
+				fs.Internal().StringSlice("push-args", nil, "additional docker push args")
+				fs.Internal().StringSlice("build-args", nil, "additional docker buildx build args")
+				fs.Internal().StringSlice("emitter-push-args", nil, "additional emitter push args (flux push artifact)")
+
+				// --emitter-flux-reconcile talks to the cluster
+				if err := profileFlag(ctx, r, fs); err != nil {
+					return err
+				}
+
+				return fs.Default().SetValues("emitter", "flux")
+			},
+			Execute: inst.execute,
+		},
+		{
 			Name:        "list",
 			Description: "List squadron units",
 			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
@@ -584,6 +617,7 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	noOverride := log.MustGet(ifs.GetBool("no-override"))(c.l)
 
 	pushArgs, _ := ifs.GetStringSlice("push-args")
+	emitterPushArgs, _ := ifs.GetStringSlice("emitter-push-args")
 	withBuild, _ := ifs.GetBool("build")
 	buildArgs, _ := ifs.GetStringSlice("build-args")
 
@@ -595,7 +629,7 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	}
 
 	{ // handle pass through flags
-		if slices.Contains([]string{"up", "diff", "template"}, cmd) {
+		if slices.Contains([]string{"up", "diff", "template", "emit"}, cmd) {
 			passFlags = append(passFlags, "--set", "global.foomo.squadron.fleet="+fleet)
 		}
 
@@ -618,7 +652,12 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 		)
 	}
 
-	if slices.Contains([]string{"up", "down", "rollback"}, cmd) && cfgCluster.Confirm {
+	// emit --push publishes an artifact that a GitOps tool deploys, and --emitter-flux-reconcile
+	// applies it at once, so both need the same confirmation.
+	emitPush, _ := fs.GetBool("push")
+	emitReconcile, _ := fs.GetBool("emitter-flux-reconcile")
+
+	if (slices.Contains([]string{"up", "down", "rollback"}, cmd) || (cmd == "emit" && (emitPush || emitReconcile))) && cfgCluster.Confirm {
 		// This project marked the cluster as requiring confirmation, and an
 		// agent has no terminal to confirm on. Refusing is the safe reading:
 		// treating agent mode as consent would silently invert the request for
@@ -651,8 +690,18 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	}
 
 	flags := r.FlagSets().Default().Args()
-	if slices.Contains([]string{"up", "diff", "down", "rollback", "status", "template"}, cmd) {
+	if slices.Contains([]string{"up", "diff", "down", "rollback", "status", "template", "emit"}, cmd) {
 		flags = append(flags, "--namespace", c.namespaceFn(cluster, fleet))
+	}
+
+	// squadron requires --emitter; pass the default when it was not set
+	if cmd == "emit" && !fs.Changed("emitter") {
+		emitter, _ := fs.GetString("emitter")
+		flags = append(flags, "--emitter", emitter)
+	}
+
+	for _, arg := range emitterPushArgs {
+		flags = append(flags, "--emitter-push-args", strconv.Quote(arg))
 	}
 
 	for _, arg := range pushArgs {

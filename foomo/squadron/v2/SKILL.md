@@ -2,15 +2,17 @@
 
 `up`, `down` and `rollback` change a live cluster. `push` publishes images to a
 shared registry, and `up --push` does both. `status`, `diff`, `template`,
-`config`, `list` and `schema` are read-only and safe for orientation.
+`config`, `list` and `schema` are read-only and safe for orientation. `emit`
+output has plain-text secrets; `--push` deploys it via Flux.
 
-Where this project marks a cluster `confirm`, `up`, `down` and `rollback` are
-refused outright under an agent rather than prompting: the prompt needs a
-terminal, and the project singled out that cluster as needing a human. No flag
-overrides this - ask the user to run it in an interactive shell.
+Where this project marks a cluster `confirm`, `up`, `down`, `rollback`,
+`emit --push` and `--emitter-flux-reconcile` are refused under an agent rather
+than prompting: the prompt needs a terminal, and the project singled out that
+cluster as needing a human. No flag overrides this - ask the user to run it in
+an interactive shell.
 
-Where a cluster is marked for notification, those same three verbs post to
-Slack, tagged with the current git ref and git user name. `--slack` forces this
+Where a cluster is marked for notification, `up`, `down` and `rollback` post to
+Slack, tagged with the current git ref and user name. `--slack` forces this
 on for clusters that do not have it set.
 
 Naming no unit targets every unit; `all` in place of a single name in the third
@@ -26,9 +28,9 @@ files within them. Selectable clusters are the intersection with the configured
 kubectl clusters, so a cluster configured here without a matching kubectl entry
 is never offered.
 
-`--tag` sets the image tag via the `TAG` environment variable rather than a
-flag; `--tags` is unrelated and filters units by their config tags. Flags after
-a `--` separator are passed through to helm.
+`--tag` sets the image tag via the `TAG` environment variable; `--tags`
+filters units by their config tags. Flags after a `--` separator
+are passed through to helm.
 
 #### Configuration
 
