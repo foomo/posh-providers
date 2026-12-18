@@ -2,13 +2,14 @@
 
 `up`, `down` and `rollback` change a live cluster. `push` publishes images to a
 shared registry, and `up --push` does both. `status`, `diff`, `template`,
-`config`, `list` and `schema` are read-only and safe for orientation. `flux`
+`config`, `list` and `schema` are read-only and safe for orientation. `emit`
 output has plain-text secrets; `--push` deploys it via Flux.
 
-Where this project marks a cluster `confirm`, `up`, `down`, `rollback` and
-`flux --push` are refused under an agent rather than prompting: the prompt needs a
-terminal, and the project singled out that cluster as needing a human. No flag
-overrides this - ask the user to run it in an interactive shell.
+Where this project marks a cluster `confirm`, `up`, `down`, `rollback`,
+`emit --push` and `--emitter-flux-reconcile` are refused under an agent rather
+than prompting: the prompt needs a terminal, and the project singled out that
+cluster as needing a human. No flag overrides this - ask the user to run it in
+an interactive shell.
 
 Where a cluster is marked for notification, `up`, `down` and `rollback` post to
 Slack, tagged with the current git ref and user name. `--slack` forces this
@@ -27,8 +28,8 @@ files within them. Selectable clusters are the intersection with the configured
 kubectl clusters, so a cluster configured here without a matching kubectl entry
 is never offered.
 
-`--tag` sets the image tag via the `TAG` environment variable; `--tags` is
-unrelated and filters units by their config tags. Flags after a `--` separator
+`--tag` sets the image tag via the `TAG` environment variable; `--tags`
+filters units by their config tags. Flags after a `--` separator
 are passed through to helm.
 
 #### Configuration

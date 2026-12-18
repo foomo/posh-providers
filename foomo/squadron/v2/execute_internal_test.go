@@ -82,7 +82,8 @@ func newUpReadline(t *testing.T, cmd string, flags ...string) *readline.Readline
 	fs.Internal().StringSlice("build-args", nil, "additional docker buildx build args")
 	fs.Default().String("tags", "", "list of tags to include or exclude")
 	fs.Default().String("revision", "", "revision number to rollback to")
-	fs.Default().Bool("push", false, "push the flux artifact")
+	fs.Default().Bool("push", false, "push images and the emitted artifact")
+	fs.Default().Bool("emitter-flux-reconcile", false, "reconcile the flux sync")
 	r.SetFlagSets(fs)
 	require.NoError(t, r.ParseFlagSets())
 
@@ -94,7 +95,7 @@ func newUpReadline(t *testing.T, cmd string, flags ...string) *readline.Readline
 func TestExecuteRefusesConfirmClusterUnderAgent(t *testing.T) {
 	testingx.Tags(t, tagx.Short)
 
-	for _, args := range [][]string{{"up"}, {"down"}, {"rollback"}, {"flux", "--push"}} {
+	for _, args := range [][]string{{"up"}, {"down"}, {"rollback"}, {"emit", "--push"}, {"emit", "--emitter-flux-reconcile"}} {
 		cmd := args[0]
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			// Force agent mode on deterministically. The ambient environment
@@ -123,7 +124,7 @@ func TestExecuteAgentModeAllowsReadOnlyCluster(t *testing.T) {
 
 	defer agent.SetDetected(true)()
 
-	for _, cmd := range []string{"status", "flux"} {
+	for _, cmd := range []string{"status", "emit"} {
 		t.Run(cmd, func(t *testing.T) {
 			c := newConfirmCommand(t)
 			r := newUpReadline(t, cmd)
