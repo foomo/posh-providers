@@ -2,14 +2,14 @@
 
 `up`, `down` and `rollback` change a live cluster. `push` publishes images to a
 shared registry, and `up --push` does both. `status`, `diff`, `template`,
-`config`, `list` and `schema` are read-only and safe for orientation. `emit`
-output has plain-text secrets; `--push` deploys it via Flux.
+`config`, `list` and `schema` are read-only. `emit` output has plain-text
+secrets; `--push` deploys it via Flux. Units left out of an
+`--emitter flux-umbrella` push are pruned.
 
 Where this project marks a cluster `confirm`, `up`, `down`, `rollback`,
 `emit --push` and `--emitter-flux-reconcile` are refused under an agent rather
 than prompting: the prompt needs a terminal, and the project singled out that
-cluster as needing a human. No flag overrides this - ask the user to run it in
-an interactive shell.
+cluster as needing a human. No flag overrides this - ask the user to run it.
 
 Where a cluster is marked for notification, `up`, `down` and `rollback` post to
 Slack, tagged with the current git ref and user name. `--slack` forces this

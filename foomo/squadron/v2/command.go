@@ -39,6 +39,12 @@ const skillName = "{{cmd}}"
 // All selects every squadron or unit, rather than a specific one.
 const All = "all"
 
+// Emitters supported by squadron emit.
+const (
+	emitterFlux         = "flux"
+	emitterFluxUmbrella = "flux-umbrella"
+)
+
 type (
 	// Command implements the posh squadron command, deploying and inspecting
 	// squadron units across clusters and fleets.
@@ -273,13 +279,13 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 					return err
 				}
 
-				fs.Default().String("emitter", "flux", "emitter to render the units for")
+				fs.Default().String("emitter", emitterFlux, "emitter to render the units for: flux (one artifact per unit) or flux-umbrella (the objects that pull in the unit artifacts)")
 				fs.Default().String("emitter-namespace", "", "namespace of the emitted objects (default: flux.namespace from the config, else flux-system)")
-				fs.Default().Bool("emitter-flux-reconcile", false, "after the push, reconcile the flux-operator sync Kustomization with its source; needs cluster access")
+				fs.Default().Bool("emitter-flux-reconcile", false, "after the push, reconcile with source: flux the umbrella Kustomization of each unit, flux-umbrella the flux-operator sync Kustomization; needs cluster access")
 				fs.Default().Bool("raw", false, "print raw output without highlighting")
 				fs.Default().String("tags", "", "list of tags to include or exclude")
 				fs.Default().String("output", "", "path to write the output to")
-				fs.Default().Bool("push", false, "push images, then the emitted objects as OCI artifact to every ref in flux.tags")
+				fs.Default().Bool("push", false, "flux: push images, then each unit's objects to its flux.tags refs; flux-umbrella: push the umbrella to flux.umbrella.tags")
 				fs.Default().Int64("parallel", 1, "number of parallel processes")
 				// internal
 				fs.Internal().Bool("build", false, "build image")
@@ -293,7 +299,7 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 					return err
 				}
 
-				return fs.Default().SetValues("emitter", "flux")
+				return fs.Default().SetValues("emitter", emitterFlux, emitterFluxUmbrella)
 			},
 			Execute: inst.execute,
 		},
@@ -620,6 +626,7 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	emitterPushArgs, _ := ifs.GetStringSlice("emitter-push-args")
 	withBuild, _ := ifs.GetBool("build")
 	buildArgs, _ := ifs.GetStringSlice("build-args")
+	emitter, _ := fs.GetString("emitter")
 
 	// try retrieve profile
 	profile, _ := ifs.GetString("profile")
@@ -629,7 +636,8 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	}
 
 	{ // handle pass through flags
-		if slices.Contains([]string{"up", "diff", "template", "emit"}, cmd) {
+		// the flux-umbrella emitter references no charts and refuses passthrough args
+		if slices.Contains([]string{"up", "diff", "template", "emit"}, cmd) && (cmd != "emit" || emitter != emitterFluxUmbrella) {
 			passFlags = append(passFlags, "--set", "global.foomo.squadron.fleet="+fleet)
 		}
 
@@ -696,7 +704,6 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 
 	// squadron requires --emitter; pass the default when it was not set
 	if cmd == "emit" && !fs.Changed("emitter") {
-		emitter, _ := fs.GetString("emitter")
 		flags = append(flags, "--emitter", emitter)
 	}
 
