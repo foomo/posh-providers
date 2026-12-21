@@ -39,6 +39,12 @@ const skillName = "{{cmd}}"
 // All selects every squadron or unit, rather than a specific one.
 const All = "all"
 
+// Emitters supported by squadron emit.
+const (
+	emitterFlux         = "flux"
+	emitterFluxUmbrella = "flux-umbrella"
+)
+
 type (
 	// Command implements the posh squadron command, deploying and inspecting
 	// squadron units across clusters and fleets.
@@ -261,6 +267,39 @@ func NewCommand(l log.Logger, squadron *Squadron, kubectl *kubectl.Kubectl, cach
 				}
 
 				return nil
+			},
+			Execute: inst.execute,
+		},
+		{
+			Name:        "emit",
+			Description: "Render units as resources for a GitOps tool and optionally build and push",
+			Args:        tree.Args{unitsArg},
+			Flags: func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error {
+				if err := commonFlags(fs); err != nil {
+					return err
+				}
+
+				fs.Default().String("emitter", emitterFlux, "emitter to render the units for: flux (one artifact per unit) or flux-umbrella (the objects that pull in the unit artifacts)")
+				fs.Default().String("emitter-namespace", "", "namespace of the emitted objects (default: flux.namespace from the config, else flux-system)")
+				fs.Default().Bool("emitter-flux-reconcile", false, "after the push, reconcile with source: flux the umbrella Kustomization of each unit, flux-umbrella the flux-operator sync Kustomization; needs cluster access")
+				fs.Default().Bool("raw", false, "print raw output without highlighting")
+				fs.Default().String("tags", "", "list of tags to include or exclude")
+				fs.Default().String("output", "", "path to write the output to")
+				fs.Default().Bool("push", false, "flux: push images, then each unit's objects to its flux.tags refs; flux-umbrella: push the umbrella to flux.umbrella.tags")
+				fs.Default().Int64("parallel", 1, "number of parallel processes")
+				// internal
+				fs.Internal().Bool("build", false, "build image")
+				fs.Internal().String("tag", "", "image tag")
+				fs.Internal().StringSlice("push-args", nil, "additional docker push args")
+				fs.Internal().StringSlice("build-args", nil, "additional docker buildx build args")
+				fs.Internal().StringSlice("emitter-push-args", nil, "additional emitter push args (flux push artifact)")
+
+				// --emitter-flux-reconcile talks to the cluster
+				if err := profileFlag(ctx, r, fs); err != nil {
+					return err
+				}
+
+				return fs.Default().SetValues("emitter", emitterFlux, emitterFluxUmbrella)
 			},
 			Execute: inst.execute,
 		},
@@ -584,8 +623,10 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	noOverride := log.MustGet(ifs.GetBool("no-override"))(c.l)
 
 	pushArgs, _ := ifs.GetStringSlice("push-args")
+	emitterPushArgs, _ := ifs.GetStringSlice("emitter-push-args")
 	withBuild, _ := ifs.GetBool("build")
 	buildArgs, _ := ifs.GetStringSlice("build-args")
+	emitter, _ := fs.GetString("emitter")
 
 	// try retrieve profile
 	profile, _ := ifs.GetString("profile")
@@ -595,7 +636,8 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	}
 
 	{ // handle pass through flags
-		if slices.Contains([]string{"up", "diff", "template"}, cmd) {
+		// the flux-umbrella emitter references no charts and refuses passthrough args
+		if slices.Contains([]string{"up", "diff", "template", "emit"}, cmd) && (cmd != "emit" || emitter != emitterFluxUmbrella) {
 			passFlags = append(passFlags, "--set", "global.foomo.squadron.fleet="+fleet)
 		}
 
@@ -618,7 +660,12 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 		)
 	}
 
-	if slices.Contains([]string{"up", "down", "rollback"}, cmd) && cfgCluster.Confirm {
+	// emit --push publishes an artifact that a GitOps tool deploys, and --emitter-flux-reconcile
+	// applies it at once, so both need the same confirmation.
+	emitPush, _ := fs.GetBool("push")
+	emitReconcile, _ := fs.GetBool("emitter-flux-reconcile")
+
+	if (slices.Contains([]string{"up", "down", "rollback"}, cmd) || (cmd == "emit" && (emitPush || emitReconcile))) && cfgCluster.Confirm {
 		// This project marked the cluster as requiring confirmation, and an
 		// agent has no terminal to confirm on. Refusing is the safe reading:
 		// treating agent mode as consent would silently invert the request for
@@ -651,8 +698,17 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	}
 
 	flags := r.FlagSets().Default().Args()
-	if slices.Contains([]string{"up", "diff", "down", "rollback", "status", "template"}, cmd) {
+	if slices.Contains([]string{"up", "diff", "down", "rollback", "status", "template", "emit"}, cmd) {
 		flags = append(flags, "--namespace", c.namespaceFn(cluster, fleet))
+	}
+
+	// squadron requires --emitter; pass the default when it was not set
+	if cmd == "emit" && !fs.Changed("emitter") {
+		flags = append(flags, "--emitter", emitter)
+	}
+
+	for _, arg := range emitterPushArgs {
+		flags = append(flags, "--emitter-push-args", strconv.Quote(arg))
 	}
 
 	for _, arg := range pushArgs {
