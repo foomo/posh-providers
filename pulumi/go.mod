@@ -12,7 +12,7 @@ replace (
 
 require (
 	github.com/foomo/go v0.17.1
-	github.com/foomo/posh v0.24.0
+	github.com/foomo/posh v0.24.1
 	github.com/foomo/posh-providers v0.65.0
 	github.com/foomo/posh-providers/azure v0.65.0
 	github.com/foomo/posh-providers/google v0.65.0

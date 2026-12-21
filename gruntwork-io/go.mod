@@ -9,7 +9,7 @@ replace (
 
 require (
 	github.com/foomo/go v0.17.1
-	github.com/foomo/posh v0.24.0
+	github.com/foomo/posh v0.24.1
 	github.com/foomo/posh-providers v0.65.0
 	github.com/foomo/posh-providers/onepassword v0.65.0
 	github.com/invopop/jsonschema v0.14.0

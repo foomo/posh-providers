@@ -12,6 +12,8 @@ lefthook = "2.3.3"
 jsonschema = "17.3.3"
 # https://mise-tools.jdx.dev/tools/golangci-lint
 golangci-lint = "2.16.0"
+# https://mise-tools.jdx.dev/tools/gotestsum
+gotestsum = "1.13.0"
 # https://mise-tools.jdx.dev/tools/actionlint
 actionlint = "1.7.12"
 # https://github.com/oligot/go-mod-upgrade/releases
