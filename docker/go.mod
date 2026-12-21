@@ -6,7 +6,7 @@ replace github.com/foomo/posh-providers => ../
 
 require (
 	github.com/foomo/posh v0.24.1
-	github.com/moby/moby/client v0.6.3
+	github.com/moby/moby/client v0.6.4
 )
 
 require (
@@ -33,7 +33,7 @@ require (
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/moby/docker-image-spec v1.3.1 // indirect
-	github.com/moby/moby/api v1.57.0 // indirect
+	github.com/moby/moby/api v1.57.1 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/neilotoole/slogt v1.1.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
