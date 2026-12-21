@@ -7,7 +7,7 @@ replace github.com/foomo/posh-providers => ../
 require (
 	github.com/foomo/go v0.17.1
 	github.com/foomo/gokazi v0.2.0
-	github.com/foomo/posh v0.23.1-0.20261215195451-08d7a5eb5928
+	github.com/foomo/posh v0.24.0
 	github.com/foomo/posh-providers v0.65.0
 	github.com/invopop/jsonschema v0.14.0
 	github.com/pkg/errors v0.9.1
@@ -67,7 +67,7 @@ require (
 	go.yaml.in/yaml/v2 v2.4.4 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go.yaml.in/yaml/v4 v4.0.0-rc.4 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.37.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
