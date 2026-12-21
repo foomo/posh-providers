@@ -11,7 +11,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -126,7 +126,7 @@ func NewCommand(l log.Logger, kubectl *kubectl.Kubectl, squadron squadron.Squadr
 								Name:        "name",
 								Description: "Query names, walked as a path into the nested config; each level's arguments are appended",
 								Repeat:      true,
-								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+								Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 									return suggests.List(inst.cfg.QueryNames(r.Args().From(2)...))
 								},
 							},
@@ -276,7 +276,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell completion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
@@ -365,11 +365,11 @@ func (c *Command) tailSquadron(ctx context.Context, r *readline.Readline) error 
 	return c.tail(ctx, r, squad+"-"+unit, "--namespace", c.namespaceFn(cluster, fleet, squad))
 }
 
-func (c *Command) completeClusters(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completeClusters(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return suggests.List(c.kubectl.Clusters())
 }
 
-func (c *Command) completeFleets(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completeFleets(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 	if cluster, ok := c.squadron.Cluster(r.Args().At(0)); ok {
 		return suggests.List(cluster.Fleets)
 	}
@@ -377,7 +377,7 @@ func (c *Command) completeFleets(ctx context.Context, t tree.Root, r *readline.R
 	return nil
 }
 
-func (c *Command) completeSquadrons(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completeSquadrons(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 	if value, err := c.squadron.List(); err != nil {
 		c.l.Debug(err.Error())
 		return nil
@@ -386,7 +386,7 @@ func (c *Command) completeSquadrons(ctx context.Context, t tree.Root, r *readlin
 	}
 }
 
-func (c *Command) completeSquadronUnits(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) completeSquadronUnits(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 	cluster, fleet, squad := r.Args().At(0), r.Args().At(2), r.Args().At(3)
 	if value, err := c.squadron.ListUnits(ctx, squad, cluster, fleet, true); err != nil {
 		c.l.Debug(err.Error())

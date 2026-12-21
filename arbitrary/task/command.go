@@ -10,12 +10,11 @@ import (
 
 	"charm.land/huh/v2"
 
-	"github.com/c-bata/go-prompt"
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/pkg/errors"
 	"github.com/spf13/viper"
@@ -96,14 +95,14 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...CommandOption) (*Comman
 				Name:        "task",
 				Description: "Task name from the tasks config or the task directory, followed by nested task names",
 				Repeat:      true,
-				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 					// The last arg is the word being completed; the ones before it name the parent.
 					var parent string
 					if args := r.Args(); args.LenGt(1) {
 						parent = strings.Join(args.To(args.Len()-1), " ")
 					}
 
-					var ret []prompt.Suggest
+					var ret []suggest.Suggest
 
 					for name, task := range inst.tasks() {
 						if task.Hidden {
@@ -120,7 +119,7 @@ func NewCommand(l log.Logger, cache cache.Cache, opts ...CommandOption) (*Comman
 						}
 
 						if !strings.Contains(child, " ") {
-							ret = append(ret, goprompt.Suggest{Text: child, Description: task.Description})
+							ret = append(ret, suggest.Suggest{Text: child, Description: task.Description})
 						}
 					}
 
@@ -149,7 +148,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

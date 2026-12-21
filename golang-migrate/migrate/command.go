@@ -10,7 +10,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/golang-migrate/migrate/v4"
@@ -101,14 +101,14 @@ func NewCommand(l log.Logger, opts ...CommandOption) (*Command, error) {
 			{
 				Name:        "database",
 				Description: "Name of a database from the `migrate.databases` config key",
-				Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+				Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 					return suggests.List(inst.config.Databases())
 				},
 				Nodes: tree.Nodes{
 					{
 						Name:        "source",
 						Description: "Name of a migration source from the `migrate.sources` config key",
-						Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+						Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.config.Sources())
 						},
 						Nodes: tree.Nodes{
@@ -189,7 +189,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns shell autocompletion suggestions for the current input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

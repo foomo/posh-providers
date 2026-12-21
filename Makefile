@@ -76,19 +76,19 @@ schema:
 ## Run tests
 test:
 	@echo "〉go test"
-	@GO_TEST_TAGS=-skip go test -coverprofile=coverage.out -tags=safe work
+	@GO_TEST_TAGS=-skip gotestsum -- -tags=safe -shuffle=on -coverprofile=coverage.out work
 
 .PHONY: test.race
 ## Run tests
 test.race:
 	@echo "〉go test with -race"
-	@GO_TEST_TAGS=-skip go test -coverprofile=coverage.out -tags=safe -race work
+	@GO_TEST_TAGS=-skip gotestsum -- -tags=safe -shuffle=on -coverprofile=coverage.out -race work
 
 .PHONY: test.nocache
 ## Run tests with -count=1
 test.nocache:
 	@echo "〉go test -count=1"
-	@GO_TEST_TAGS=-skip go test -coverprofile=coverage.out -tags=safe -count=1 work
+	@GO_TEST_TAGS=-skip gotestsum -- -tags=safe -shuffle=on -coverprofile=coverage.out -count=1 work
 
 ### Security
 

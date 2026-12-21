@@ -15,7 +15,7 @@ import (
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/files"
@@ -106,14 +106,14 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, opts ...CommandOption
 			{
 				Name:        "env",
 				Description: "Environment to run against, supplying its variables to the scenario",
-				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 					return suggests.List(inst.cfg.EnvNames())
 				},
 			},
 			{
 				Name:        "scenario",
 				Description: "Scenario script to run, relative to the configured k6 path",
-				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 					root := env.Path(inst.cfg.Path)
 
 					ret, err := git.Find(ctx, root, "*.k6.js")
@@ -150,7 +150,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

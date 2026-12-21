@@ -13,7 +13,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/git"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -94,14 +94,14 @@ func NewCommand(l log.Logger, c cache.Cache, opts ...CommandOption) *Command {
 						Name:        "path",
 						Description: "Directory containing the package.json; required here, the script is read from the next argument",
 						Optional:    true,
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.paths(ctx))
 						},
 					},
 					&tree.Arg{
 						Name:        "script",
 						Description: "package.json script to run; completed from the chosen path",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.scripts(ctx, r.Args().At(1)))
 						},
 					},
@@ -144,7 +144,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 
@@ -289,7 +289,7 @@ func (c *Command) pathArg() *tree.Arg {
 		Name:        "path",
 		Description: "Directory containing the package.json; the project root if omitted",
 		Optional:    true,
-		Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+		Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 			return suggests.List(c.paths(ctx))
 		},
 	}

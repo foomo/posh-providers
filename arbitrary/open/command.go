@@ -10,7 +10,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/browser"
 	"github.com/pkg/errors"
@@ -92,10 +92,10 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, opts ...CommandOption
 			{
 				Name:        "router",
 				Description: "Router name from the open config, supplying the base url",
-				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-					var ret []goprompt.Suggest
+				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+					var ret []suggest.Suggest
 					for s, router := range inst.cfg {
-						ret = append(ret, goprompt.Suggest{Text: s, Description: router.Description})
+						ret = append(ret, suggest.Suggest{Text: s, Description: router.Description})
 					}
 
 					return ret
@@ -105,12 +105,12 @@ func NewCommand(l log.Logger, op *onepassword.OnePassword, opts ...CommandOption
 				Name:        "route",
 				Description: "Route name under the router; repeat to descend nested routes",
 				Repeat:      true,
-				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-					var ret []goprompt.Suggest
+				Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+					var ret []suggest.Suggest
 
 					if value, ok := inst.cfg[r.Args().At(0)]; ok {
 						for s, route := range value.RoutesForPath(r.Args().From(1)) {
-							ret = append(ret, goprompt.Suggest{Text: s, Description: route.Description})
+							ret = append(ret, suggest.Suggest{Text: s, Description: route.Description})
 						}
 					}
 
@@ -139,7 +139,7 @@ func (c *Command) Description() string {
 }
 
 // Complete returns completion suggestions for the current readline input.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.commandTree.Complete(ctx, r)
 }
 

@@ -10,7 +10,7 @@ import (
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/util/files"
@@ -107,7 +107,7 @@ func (c *Command) SkillMetadata(ctx context.Context, name string) command.SkillM
 }
 
 // Complete returns path completion suggestions for the [path] argument.
-func (c *Command) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Command) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	switch {
 	case r.Args().LenLte(1):
 		return c.completePaths(ctx)
@@ -176,7 +176,7 @@ Examples:
 // ~ Private methods
 // ------------------------------------------------------------------------------------------------
 
-func (c *Command) completePaths(ctx context.Context) []goprompt.Suggest {
+func (c *Command) completePaths(ctx context.Context) []suggest.Suggest {
 	return suggests.List(c.paths(ctx))
 }
 

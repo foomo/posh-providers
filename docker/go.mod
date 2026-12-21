@@ -2,14 +2,10 @@ module github.com/foomo/posh-providers/docker
 
 go 1.27.4
 
-replace (
-	github.com/c-bata/go-prompt v0.2.6 => github.com/franklinkim/go-prompt v0.2.7-0.20210427061716-a8f4995d7aa5
-	github.com/foomo/posh-providers => ../
-	github.com/pkg/term => github.com/pkg/term v1.1.0
-)
+replace github.com/foomo/posh-providers => ../
 
 require (
-	github.com/foomo/posh v0.23.0
+	github.com/foomo/posh v0.24.1
 	github.com/moby/moby/client v0.6.3
 )
 

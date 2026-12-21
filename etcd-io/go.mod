@@ -3,18 +3,15 @@ module github.com/foomo/posh-providers/etcd-io
 go 1.27.4
 
 replace (
-	github.com/c-bata/go-prompt v0.2.6 => github.com/franklinkim/go-prompt v0.2.7-0.20210427061716-a8f4995d7aa5
 	github.com/foomo/posh-providers => ../
 	github.com/foomo/posh-providers/kubernetes => ../kubernetes
-	github.com/pkg/term => github.com/pkg/term v1.1.0
 )
 
 require (
-	github.com/c-bata/go-prompt v0.2.6
 	github.com/foomo/go v0.17.1
-	github.com/foomo/posh v0.23.0
-	github.com/foomo/posh-providers v0.0.0-00010101000000-000000000000
-	github.com/foomo/posh-providers/kubernetes v0.56.0
+	github.com/foomo/posh v0.24.1
+	github.com/foomo/posh-providers v0.65.0
+	github.com/foomo/posh-providers/kubernetes v0.65.0
 	github.com/invopop/jsonschema v0.14.0
 	github.com/pkg/errors v0.9.1
 	github.com/spf13/viper v1.21.0
@@ -41,15 +38,11 @@ require (
 	github.com/gofrs/flock v0.13.2 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
-	github.com/mattn/go-colorable v0.1.15 // indirect
-	github.com/mattn/go-isatty v0.0.22 // indirect
 	github.com/mattn/go-runewidth v0.0.31 // indirect
-	github.com/mattn/go-tty v0.0.8 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/neilotoole/slogt v1.1.0 // indirect
 	github.com/pb33f/ordered-map/v2 v2.3.1 // indirect
 	github.com/pelletier/go-toml/v2 v2.3.1 // indirect
-	github.com/pkg/term v1.1.0 // indirect
 	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
 	github.com/sagikazarmark/locafero v0.12.0 // indirect
 	github.com/samber/lo v1.53.0 // indirect

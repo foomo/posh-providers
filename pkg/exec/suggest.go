@@ -6,12 +6,12 @@ import (
 	"strings"
 
 	"github.com/foomo/go/slices"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 )
 
 // Complete delegates the completion to gcx's own cobra completion.
-func Complete(ctx context.Context, cmd string, offset int, r *readline.Readline) []goprompt.Suggest {
+func Complete(ctx context.Context, cmd string, offset int, r *readline.Readline) []suggest.Suggest {
 	words := commandArgs(cmd, offset, r)
 
 	return suggests(ctx, cmd, words)
@@ -26,7 +26,7 @@ func commandArgs(cmd string, offset int, r *readline.Readline) []string {
 	return slices.Map(r.Args().From(offset), strings.TrimSpace)
 }
 
-func suggests(ctx context.Context, cmd string, words []string) []goprompt.Suggest {
+func suggests(ctx context.Context, cmd string, words []string) []suggest.Suggest {
 	out, err := exec.CommandContext(ctx, cmd, append([]string{"__complete"}, words...)...).Output()
 	if err != nil {
 		return nil
@@ -35,8 +35,8 @@ func suggests(ctx context.Context, cmd string, words []string) []goprompt.Sugges
 	return parseSuggests(out)
 }
 
-func parseSuggests(out []byte) []goprompt.Suggest {
-	var ret []goprompt.Suggest
+func parseSuggests(out []byte) []suggest.Suggest {
+	var ret []suggest.Suggest
 
 	for line := range strings.SplitSeq(string(out), "\n") {
 		if line == "" || strings.HasPrefix(line, ":") {
@@ -44,7 +44,7 @@ func parseSuggests(out []byte) []goprompt.Suggest {
 		}
 
 		text, description, _ := strings.Cut(line, "\t")
-		ret = append(ret, goprompt.Suggest{Text: text, Description: description})
+		ret = append(ret, suggest.Suggest{Text: text, Description: description})
 	}
 
 	return ret
