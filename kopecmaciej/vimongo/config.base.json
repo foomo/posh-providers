@@ -1,0 +1,12 @@
+{
+  "allOf": [
+    {
+      "type": "object",
+      "properties": {
+        "vimongo": {
+          "$ref": "https://raw.githubusercontent.com/foomo/posh-providers/main/kopecmaciej/vimongo/config.schema.json"
+        }
+      }
+    }
+  ]
+}
