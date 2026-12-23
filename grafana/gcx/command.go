@@ -67,7 +67,7 @@ func CommandWithConfigKey(v string) CommandOption {
 }
 
 // CommandWithKubectl sets the kubectl client used to open a port-forward for
-// environments that configure kubeforward. Required only for those
+// environments that configure urlForward. Required only for those
 // environments.
 func CommandWithKubectl(kubectl *kubectl.Kubectl) CommandOption {
 	return func(o *Command) {
@@ -229,6 +229,10 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 
 		ctx, url, cancel = cluster.PortForward(ctx, *env.URLForward)
 		defer cancel()
+
+		if err := context.Cause(ctx); err != nil {
+			return err
+		}
 	}
 
 	envs := []string{

@@ -189,7 +189,11 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 
 	url := profile.URL
 
-	if c.kubectl != nil && profile.URLForward != nil {
+	if profile.URLForward != nil {
+		if c.kubectl == nil {
+			return errors.New("profile uses urlForward but no kubectl is configured (see CommandWithKubectl)")
+		}
+
 		cluster := c.kubectl.Cluster(util.Pick(profile.URLForward.Cluster != "", profile.URLForward.Cluster, name))
 		if cluster == nil {
 			return errors.New("no cluster found")
@@ -199,6 +203,14 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 
 		ctx, url, cancel = cluster.PortForward(ctx, *profile.URLForward)
 		defer cancel()
+
+		if err := context.Cause(ctx); err != nil {
+			return err
+		}
+	}
+
+	if url == "" {
+		return fmt.Errorf("profile %s has neither url nor urlForward", name)
 	}
 
 	args := []string{"-url", url}

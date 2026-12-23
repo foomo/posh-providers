@@ -199,6 +199,10 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 
 		ctx, url, cancel = cluster.PortForward(ctx, *profile.URLForward)
 		defer cancel()
+
+		if err := context.Cause(ctx); err != nil {
+			return err
+		}
 	}
 
 	args := []string{"--address", url}

@@ -15,6 +15,4 @@ type Profile struct {
 	URLForward *kubectl.PortForwardTarget `json:"urlForward,omitempty" yaml:"urlForward,omitempty"`
 	// Description is shown in shell autocompletion.
 	Description string `json:"description,omitempty" yaml:"description,omitempty"`
-	// Kubeforward is the port forwarding configuration for the NATS server.
-	Kubeforward *kubectl.PortForwardTarget `json:"kubeforward,omitempty" yaml:"kubeforward,omitempty"`
 }

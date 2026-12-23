@@ -856,8 +856,11 @@ func (c *Command) modUpgrade(ctx context.Context, r *readline.Readline) error {
 		wg.Go(func() error {
 			c.l.Info("└ " + value)
 
+			// GOWORK=off: in workspace mode go-mod-upgrade walks every go.work
+			// member itself, so the first run would cover all paths.
 			return shell.New(ctx, c.l, "go-mod-upgrade").
 				Args(c.modUpgradeArgs(r)...).
+				Env("GOWORK=off").
 				Dir(value).
 				Run()
 		})
