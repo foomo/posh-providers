@@ -19,7 +19,8 @@ rather than falling through to an empty address, and the argument is required, s
 there is no "all profiles" default.
 
 **`urlForward` starts a `kubectl port-forward`** on `urlForward.cluster`, else the
-cluster named like the profile, left running on a crash. Without `CommandWithKubectl` it is ignored.
+cluster named like the profile, left running on a crash. Without `CommandWithKubectl`, or
+with neither `url` nor `urlForward`, the profile fails.
 
 #### Behaviour
 

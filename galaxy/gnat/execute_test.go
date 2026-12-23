@@ -65,3 +65,33 @@ func TestExecuteConfigDir(t *testing.T) {
 	assert.NotContains(t, got, "ARGV=-url nats://localhost:4222 XDG_CONFIG_HOME",
 		"the variable must not be passed to gnat as a positional argument")
 }
+
+// TestExecuteMissingURL covers profiles that resolve to no URL. posh's shell
+// joins argv into one `sh -c` string, so an empty -url value vanished and gnat
+// read the next flag (`-theme`) as the server address. That happened when a
+// profile used urlForward without a kubectl wired in.
+func TestExecuteMissingURL(t *testing.T) {
+	testingx.Tags(t, tagx.Short)
+
+	viper.Set("gnat", map[string]any{
+		"theme": "tokyonight-night",
+		"profiles": map[string]any{
+			"forward": map[string]any{"urlForward": map[string]any{"resource": "svc/nats", "port": 4222}},
+			"empty":   map[string]any{"description": "no url"},
+		},
+	})
+	t.Cleanup(viper.Reset)
+
+	cmd, err := gnat.NewCommand(log.NewFmt())
+	require.NoError(t, err)
+
+	for name, want := range map[string]string{
+		"forward": "no kubectl is configured",
+		"empty":   "neither url nor urlForward",
+	} {
+		r, err := readline.New(log.NewFmt())
+		require.NoError(t, err)
+		require.NoError(t, r.Parse("gnat "+name))
+		assert.ErrorContains(t, cmd.Execute(t.Context(), r), want, name)
+	}
+}

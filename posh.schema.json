@@ -231,6 +231,14 @@
     {
       "type": "object",
       "properties": {
+        "vimongo": {
+          "$ref": "#/$defs/https:~1~1raw.githubusercontent.com~1foomo~1posh-providers~1main~1kopecmaciej~1vimongo~1config.schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "properties": {
         "kubectl": {
           "$ref": "#/$defs/https:~1~1raw.githubusercontent.com~1foomo~1posh-providers~1main~1kubernetes~1kubectl~1config.schema.json"
         }
@@ -1316,10 +1324,6 @@
             "description": {
               "description": "Description is shown in shell autocompletion.",
               "type": "string"
-            },
-            "kubeforward": {
-              "description": "Kubeforward is the port forwarding configuration for the NATS server.",
-              "$ref": "#/$defs/https:~1~1raw.githubusercontent.com~1foomo~1posh-providers~1main~1galaxy~1gnat~1config.schema.json/$defs/PortForwardTarget"
             }
           },
           "additionalProperties": false
@@ -1394,10 +1398,6 @@
             "description": {
               "description": "Description is shown in shell autocompletion.",
               "type": "string"
-            },
-            "kubeforward": {
-              "description": "Kubeforward is the port forwarding configuration for the Temporal server.",
-              "$ref": "#/$defs/https:~1~1raw.githubusercontent.com~1foomo~1posh-providers~1main~1galaxy~1tempo~1config.schema.json/$defs/PortForwardTarget"
             }
           },
           "additionalProperties": false
@@ -2026,6 +2026,80 @@
             },
             "port": {
               "description": "Host port the registry binds to.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "https://raw.githubusercontent.com/foomo/posh-providers/main/kopecmaciej/vimongo/config.schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$ref": "#/$defs/https:~1~1raw.githubusercontent.com~1foomo~1posh-providers~1main~1kopecmaciej~1vimongo~1config.schema.json/$defs/Config",
+      "$defs": {
+        "Config": {
+          "description": "Config is the vi-mongo provider configuration: an optional XDG config directory and the named MongoDB server profiles.",
+          "type": "object",
+          "properties": {
+            "configDir": {
+              "description": "ConfigDir specifies the $XDG_CONFIG_HOME where configuration files are stored.",
+              "type": "string"
+            },
+            "profiles": {
+              "description": "Profiles maps a name to a MongoDB server profile; names autocomplete in the shell.",
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/https:~1~1raw.githubusercontent.com~1foomo~1posh-providers~1main~1kopecmaciej~1vimongo~1config.schema.json/$defs/Profile"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "PortForwardTarget": {
+          "description": "PortForwardTarget identifies the pod or service a kubectl port-forward is opened against to reach a server only reachable from inside the cluster.",
+          "type": "object",
+          "properties": {
+            "cluster": {
+              "description": "Cluster to use for the kubectl command, optional; defaults to the\nconsumer's profile or env name",
+              "type": "string"
+            },
+            "port": {
+              "description": "Port on the target",
+              "type": "integer"
+            },
+            "resource": {
+              "description": "Resource pod or service, e.g. svc/grafana",
+              "type": "string"
+            },
+            "namespace": {
+              "description": "Namespace of the target pod or service",
+              "type": "string"
+            },
+            "profile": {
+              "description": "Profile to use for the kubectl command, optional",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "Profile": {
+          "description": "Profile selects a vi-mongo connection and optionally the URL it connects to, with a description shown in shell autocompletion.",
+          "type": "object",
+          "properties": {
+            "connection": {
+              "description": "Connection is the name of the connection in vi-mongo's config file, passed\nvia --connection-name. Defaults to the profile name.",
+              "type": "string"
+            },
+            "url": {
+              "description": "URL is exported as VI_MONGO_URL. It only takes effect when the vi-mongo\nconnection sets `url: $VI_MONGO_URL`. With URLForward it is a template in\nwhich {addr} is replaced by the forwarded local address.",
+              "type": "string"
+            },
+            "urlForward": {
+              "description": "URLForward opens a kubectl port-forward to the given target and exports\nURL, or mongodb://{addr}/?directConnection=true if unset, with {addr} set\nto its local address. Its cluster, or the profile name if unset, is used\nas the kubectl cluster name.",
+              "$ref": "#/$defs/https:~1~1raw.githubusercontent.com~1foomo~1posh-providers~1main~1kopecmaciej~1vimongo~1config.schema.json/$defs/PortForwardTarget"
+            },
+            "description": {
+              "description": "Description is shown in shell autocompletion.",
               "type": "string"
             }
           },

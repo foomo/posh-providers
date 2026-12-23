@@ -18,8 +18,8 @@ Neither set fails with `no token provided`. The token stays out of the
 process list — but `tokenCmd` runs as a visible child process.
 
 **An env with `urlForward` set starts a `kubectl port-forward`**, torn down on exit,
-left running on a crash. Needs `CommandWithKubectl` wired in, else it is
-ignored and `GRAFANA_SERVER` falls back to `url`.
+left running on a crash. Without `CommandWithKubectl`, or with neither `url`
+nor `urlForward`, the env fails.
 
 #### Behaviour
 

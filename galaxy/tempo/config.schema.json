@@ -65,10 +65,6 @@
         "description": {
           "type": "string",
           "description": "Description is shown in shell autocompletion."
-        },
-        "kubeforward": {
-          "$ref": "#/$defs/PortForwardTarget",
-          "description": "Kubeforward is the port forwarding configuration for the Temporal server."
         }
       },
       "additionalProperties": false,

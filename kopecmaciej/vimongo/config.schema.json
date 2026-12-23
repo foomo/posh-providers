@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/foomo/posh-providers/main/kopecmaciej/vimongo/config.schema.json",
+  "$ref": "#/$defs/Config",
+  "$defs": {
+    "Config": {
+      "properties": {
+        "configDir": {
+          "type": "string",
+          "description": "ConfigDir specifies the $XDG_CONFIG_HOME where configuration files are stored."
+        },
+        "profiles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Profile"
+          },
+          "type": "object",
+          "description": "Profiles maps a name to a MongoDB server profile; names autocomplete in the shell."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Config is the vi-mongo provider configuration: an optional XDG config directory and the named MongoDB server profiles."
+    },
+    "PortForwardTarget": {
+      "properties": {
+        "cluster": {
+          "type": "string",
+          "description": "Cluster to use for the kubectl command, optional; defaults to the\nconsumer's profile or env name"
+        },
+        "port": {
+          "type": "integer",
+          "description": "Port on the target"
+        },
+        "resource": {
+          "type": "string",
+          "description": "Resource pod or service, e.g. svc/grafana"
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Namespace of the target pod or service"
+        },
+        "profile": {
+          "type": "string",
+          "description": "Profile to use for the kubectl command, optional"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "PortForwardTarget identifies the pod or service a kubectl port-forward is opened against to reach a server only reachable from inside the cluster."
+    },
+    "Profile": {
+      "properties": {
+        "connection": {
+          "type": "string",
+          "description": "Connection is the name of the connection in vi-mongo's config file, passed\nvia --connection-name. Defaults to the profile name."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL is exported as VI_MONGO_URL. It only takes effect when the vi-mongo\nconnection sets `url: $VI_MONGO_URL`. With URLForward it is a template in\nwhich {addr} is replaced by the forwarded local address."
+        },
+        "urlForward": {
+          "$ref": "#/$defs/PortForwardTarget",
+          "description": "URLForward opens a kubectl port-forward to the given target and exports\nURL, or mongodb://{addr}/?directConnection=true if unset, with {addr} set\nto its local address. Its cluster, or the profile name if unset, is used\nas the kubectl cluster name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description is shown in shell autocompletion."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Profile selects a vi-mongo connection and optionally the URL it connects to, with a description shown in shell autocompletion."
+    }
+  }
+}

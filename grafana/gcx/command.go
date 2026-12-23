@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/foomo/posh-providers/kubernetes/kubectl"
@@ -16,7 +17,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/spf13/viper"
 )
@@ -67,7 +67,7 @@ func CommandWithConfigKey(v string) CommandOption {
 }
 
 // CommandWithKubectl sets the kubectl client used to open a port-forward for
-// environments that configure kubeforward. Required only for those
+// environments that configure urlForward. Required only for those
 // environments.
 func CommandWithKubectl(kubectl *kubectl.Kubectl) CommandOption {
 	return func(o *Command) {
@@ -219,16 +219,18 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 
 	url := env.URL
 
-	if c.kubectl != nil && env.URLForward != nil {
-		cluster := c.kubectl.Cluster(util.Pick(env.URLForward.Cluster != "", env.URLForward.Cluster, envName))
-		if cluster == nil {
-			return errors.New("no cluster found")
-		}
-
+	if env.URLForward != nil {
 		var cancel context.CancelFunc
 
-		ctx, url, cancel = cluster.PortForward(ctx, *env.URLForward)
+		ctx, url, cancel, err = c.kubectl.PortForwardTo(ctx, *env.URLForward, envName)
+		if err != nil {
+			return err
+		}
 		defer cancel()
+	}
+
+	if url == "" {
+		return fmt.Errorf("environment %s has neither url nor urlForward", envName)
 	}
 
 	envs := []string{
