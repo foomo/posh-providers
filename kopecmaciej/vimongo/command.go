@@ -3,7 +3,6 @@ package vimongo
 import (
 	"context"
 	_ "embed"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -197,26 +196,16 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 	url := profile.URL
 
 	if profile.URLForward != nil {
-		if c.kubectl == nil {
-			return errors.New("profile uses urlForward but no kubectl is configured (see CommandWithKubectl)")
-		}
-
-		cluster := c.kubectl.Cluster(util.Pick(profile.URLForward.Cluster != "", profile.URLForward.Cluster, name))
-		if cluster == nil {
-			return errors.New("no cluster found")
-		}
-
 		var (
 			addr   string
 			cancel context.CancelFunc
 		)
 
-		ctx, addr, cancel = cluster.PortForward(ctx, *profile.URLForward)
-		defer cancel()
-
-		if err := context.Cause(ctx); err != nil {
+		ctx, addr, cancel, err = c.kubectl.PortForwardTo(ctx, *profile.URLForward, name)
+		if err != nil {
 			return err
 		}
+		defer cancel()
 
 		url = strings.ReplaceAll(util.Pick(url != "", url, defaultForwardURL), "{addr}", addr)
 	}

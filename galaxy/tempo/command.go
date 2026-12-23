@@ -3,7 +3,6 @@ package tempo
 import (
 	"context"
 	_ "embed"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -14,7 +13,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
-	"github.com/foomo/posh/pkg/util"
 	"github.com/spf13/viper"
 )
 
@@ -189,20 +187,18 @@ func (c *Command) execute(ctx context.Context, r *readline.Readline) error {
 
 	url := profile.URL
 
-	if c.kubectl != nil && profile.URLForward != nil {
-		cluster := c.kubectl.Cluster(util.Pick(profile.URLForward.Cluster != "", profile.URLForward.Cluster, name))
-		if cluster == nil {
-			return errors.New("no cluster found")
-		}
-
+	if profile.URLForward != nil {
 		var cancel context.CancelFunc
 
-		ctx, url, cancel = cluster.PortForward(ctx, *profile.URLForward)
-		defer cancel()
-
-		if err := context.Cause(ctx); err != nil {
+		ctx, url, cancel, err = c.kubectl.PortForwardTo(ctx, *profile.URLForward, name)
+		if err != nil {
 			return err
 		}
+		defer cancel()
+	}
+
+	if url == "" {
+		return fmt.Errorf("profile %s has neither url nor urlForward", name)
 	}
 
 	args := []string{"--address", url}

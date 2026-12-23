@@ -3,6 +3,7 @@ package kubectl
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,6 +12,30 @@ import (
 
 	gonet "github.com/foomo/go/net"
 )
+
+// PortForwardTo opens a `kubectl port-forward` to target on target.Cluster, or on fallbackCluster if that is
+// unset, and returns the new context, the local address and a function that stops the session. It returns an
+// error if k is nil, so a command created without kubectl reports a urlForward profile instead of skipping it,
+// or if the port-forward cannot be established.
+func (k *Kubectl) PortForwardTo(ctx context.Context, target PortForwardTarget, fallbackCluster string) (context.Context, string, context.CancelFunc, error) {
+	if k == nil {
+		return ctx, "", nil, errors.New("urlForward is set but no kubectl is configured (see CommandWithKubectl)")
+	}
+
+	cluster := target.Cluster
+	if cluster == "" {
+		cluster = fallbackCluster
+	}
+
+	ctx, addr, cancel := k.Cluster(cluster).PortForward(ctx, target)
+	if err := context.Cause(ctx); err != nil {
+		cancel()
+
+		return ctx, "", nil, err
+	}
+
+	return ctx, addr, cancel, nil
+}
 
 // PortForward sets up a `kubectl port-forward` session to forward a local port to a target in a Kubernetes cluster.
 // It returns a new context, the local address for the port forward, and a function to cancel the port-forward session.
